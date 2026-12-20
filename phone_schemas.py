@@ -5,7 +5,7 @@ Administrator Guide », release 6.4 SP3 (annexe A). Les choix commencent par une
 un paramètre laissé vide n'est pas écrit dans le .cfg et le téléphone garde sa valeur par défaut.
 """
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 
 # --- Constructeurs de champs -------------------------------------------------
@@ -61,12 +61,51 @@ def _range(a, b):
 # --- Listes de valeurs -------------------------------------------------------
 
 TIME_ZONES = [
-    "FR-Paris", "BE-Brussels", "CH-Zurich", "LU-Luxembourg", "MC-Monaco", "DE-Berlin", "GB-London",
-    "IE-Dublin", "ES-Madrid", "IT-Rome", "NL-Amsterdam", "PT-Lisbon", "AT-Vienna", "DK-Copenhagen",
-    "SE-Stockholm", "NO-Oslo", "FI-Helsinki", "PL-Warsaw", "CZ-Prague", "GR-Athens", "RO-Bucharest",
-    "MQ-Martinique", "GP-Guadeloupe", "GF-Cayenne", "MU-Mauritius", "CA-Eastern", "US-Eastern",
-    "US-Central", "US-Mountain", "US-Pacific", "Custom", "DP-Dhcp",
+    ("AD-Andorra", "CET"), ("AE-Dubai", "GST"), ("AG-Antigua", "AST"), ("AI-Anguilla", "AST"),
+    ("AL-Tirane", "CET"), ("AN-Curacao", "AST"), ("AR-Buenos Aires", "ART"), ("AS-Pago Pago", "BST"),
+    ("AT-Vienna", "CET"), ("AU-Lord Howe", "LHS"), ("AU-Tasmania", "EST"), ("AU-Melbourne", "EST"),
+    ("AU-Sydney", "EST"), ("AU-Broken Hill", "CST"), ("AU-Brisbane", "EST"), ("AU-Lindeman", "EST"),
+    ("AU-Adelaide", "CST"), ("AU-Darwin", "CST"), ("AU-Perth", "WST"), ("AW-Aruba", "AST"),
+    ("AZ-Baku", "AZT"), ("BA-Sarajevo", "EET"), ("BB-Barbados", "AST"), ("BE-Brussels", "CET"),
+    ("BG-Sofia", "EET"), ("BM-Bermuda", "AST"), ("BO-La Paz", "BOT"), ("BR-Noronha", "FNT"),
+    ("BR-Belem", "BRT"), ("BR-Fortaleza", "BRT"), ("BR-Recife", "BRT"), ("BR-Araguaina", "BRS"),
+    ("BR-Maceio", "BRT"), ("BR-Sao Paulo", "BRS"), ("BR-Cuiaba", "AMS"), ("BR-Porto Velho", "AMT"),
+    ("BR-Boa Vista", "AMT"), ("BR-Manaus", "AMT"), ("BR-Eirunepe", "ACT"), ("BR-Rio Branco", "ACT"),
+    ("BS-Nassau", "EST"), ("BY-Minsk", "EET"), ("BZ-Belize", "CST"), ("CA-Newfoundland", "NST"),
+    ("CA-Atlantic", "AST"), ("CA-Eastern", "EST"), ("CA-Saskatchewan", "EST"), ("CA-Central", "CST"),
+    ("CA-Mountain", "MST"), ("CA-Pacific", "PST"), ("CA-Yukon", "PST"), ("CH-Zurich", "CET"),
+    ("CK-Rarotonga", "CKS"), ("CL-Santiago", "CLS"), ("CL-Easter", "EAS"), ("CN-Beijing", "CST"),
+    ("CO-Bogota", "COS"), ("CR-Costa Rica", "CST"), ("CU-Havana", "CST"), ("CY-Nicosia", "EES"),
+    ("CZ-Prague", "CET"), ("DE-Berlin", "CET"), ("DK-Copenhagen", "CET"), ("DM-Dominica", "AST"),
+    ("DO-Santo Domingo", "AST"), ("EE-Tallinn", "EET"), ("ES-Madrid", "CET"), ("ES-Canary", "WET"),
+    ("FI-Helsinki", "EET"), ("FJ-Fiji", "NZT"), ("FK-Stanley", "FKS"), ("FO-Faeroe", "WET"),
+    ("FR-Paris", "CET"), ("GB-London", "GMT"), ("GB-Belfast", "GMT"), ("GD-Grenada", "AST"),
+    ("GE-Tbilisi", "GET"), ("GF-Cayenne", "GFT"), ("GI-Gibraltar", "CET"), ("GP-Guadeloupe", "AST"),
+    ("GR-Athens", "EET"), ("GS-South Georgia", "GST"), ("GT-Guatemala", "CST"), ("GU-Guam", "CST"),
+    ("GY-Guyana", "GYT"), ("HK-Hong Kong", "HKS"), ("HN-Tegucigalpa", "CST"), ("HR-Zagreb", "CET"),
+    ("HT-Port-au-Prince", "EST"), ("HU-Budapest", "CET"), ("IE-Dublin", "GMT"), ("IS-Reykjavik", "GMT"),
+    ("IT-Rome", "CET"), ("JM-Jamaica", "EST"), ("JP-Tokyo", "JST"), ("KY-Cayman", "EST"),
+    ("LC-St Lucia", "AST"), ("LI-Vaduz", "CET"), ("LT-Vilnius", "EET"), ("LU-Luxembourg", "CET"),
+    ("LV-Riga", "EET"), ("MC-Monaco", "CET"), ("MD-Chisinau", "EET"), ("MK-Skopje", "CET"),
+    ("MQ-Martinique", "AST"), ("MS-Montserrat", "AST"), ("MT-Malta", "CET"), ("MU-Mauritius", "MUT"),
+    ("MX-Mexico City", "CST"), ("MX-Cancun", "CST"), ("MX-Merida", "CST"), ("MX-Monterrey", "CST"),
+    ("MX-Mazatlan", "MST"), ("MX-Chihuahua", "MST"), ("MX-Hermosillo", "MST"), ("MX-Tijuana", "PST"),
+    ("NI-Managua", "CST"), ("NL-Amsterdam", "CET"), ("NO-Oslo", "CET"), ("NR-Nauru", "NRT"),
+    ("NU-Niue", "NUT"), ("NZ-Auckland", "NZS"), ("NZ-Chatham", "CHA"), ("OM-Muscat", "GST"),
+    ("PA-Panama", "EST"), ("PE-Lima", "PES"), ("PL-Warsaw", "CET"), ("PR-Puerto Rico", "AST"),
+    ("PT-Lisbon", "WET"), ("PT-Madeira", "WET"), ("PT-Azores", "AZO"), ("PY-Asuncion", "PYS"),
+    ("RO-Bucharest", "EET"), ("RU-Kaliningrad", "EET"), ("RU-Moscow", "MSK"), ("RU-Samara", "SAM"),
+    ("RU-Yekaterinburg", "YEK"), ("RU-Omsk", "OMS"), ("RU-Novosibirsk", "NOV"), ("RU-Krasnoyarsk", "KRA"),
+    ("RU-Irkutsk", "IRK"), ("RU-Yakutsk", "YAK"), ("RU-Vladivostok", "VLA"), ("RU-Sakhalin", "SAK"),
+    ("RU-Magadan", "MAG"), ("RU-Kamchatka", "PET"), ("RU-Anadyr", "ANA"), ("SE-Stockholm", "CET"),
+    ("SG-Singapore", "SGT"), ("SI-Ljubljana", "CET"), ("SK-Bratislava", "CET"), ("SM-San Marino", "CET"),
+    ("SR-Paramaribo", "SRT"), ("SV-El Salvador", "CST"), ("TR-Istanbul", "EET"), ("TT-Port of Spain", "AST"),
+    ("TW-Taipei", "CST"), ("UA-Kiev", "EET"), ("US-Eastern", "EST"), ("US-Central", "CST"),
+    ("US-Mountain", "MST"), ("US-Pacific", "PST"), ("US-Alaska", "AKS"), ("US-Aleutian", "HAS"),
+    ("US-Hawaii", "HST"), ("UY-Montevideo", "UYS"), ("VA-Vatican", "CET"), ("YU-Belgrade", "CET"),
+    ("Custom", "custom time zone parameters"), ("DP-Dhcp", "from DHCP"),
 ]
+TIME_ZONE_NAMES = [n for n, _ in TIME_ZONES]
 
 LANGUAGE_PACKS = [
     "lang_fr.txt", "lang_fr_ca.txt", "lang_de.txt", "lang_es.txt", "lang_es_mx.txt", "lang_it.txt",
@@ -201,7 +240,9 @@ def _global_settings():
             text("time server1", "Time server 1", suggestions=["fr.pool.ntp.org", "pool.ntp.org"]),
             text("time server2", "Time server 2"),
             text("time server3", "Time server 3"),
-            text("time zone name", "Time zone", "US-Eastern", suggestions=TIME_ZONES),
+            choice("time zone name", "Time zone", TIME_ZONES, "US-Eastern",
+                   help="Mitel code (Appendix A). Firmware 6.x ignores POSIX/Linux values such as "
+                        "CET-1CEST,M3.5.0,M10.5.0 and stays on UTC: use FR-Paris for France."),
             choice("dst config", "Daylight saving time",
                    [(0, "Off"), (1, "30 min summertime"), (2, "1 hr summertime"), (3, "Automatic")], 3),
             choice("time format", "Time format", [(0, "12h"), (1, "24h")], 0),

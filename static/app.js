@@ -430,6 +430,7 @@ async function applyParsedConfig(res, origin) {
     setStatus(res.model
         ? `Loaded ${res.filename} from ${origin}. Detected model: ${res.model}`
         : `Loaded ${res.filename} from ${origin} (model not detected, keeping current selection)`, "ok");
+    if (res.warnings && res.warnings.length) setStatus(res.warnings.join(" "), "error");
 }
 
 function configPayload() {
@@ -606,7 +607,7 @@ function renderInventory(endpoints) {
             list.querySelectorAll("li").forEach((x) => x.classList.remove("selected"));
             li.classList.add("selected");
             state.inventorySelected = ep;
-            const filename = `${ep.mac.replace(/:/g, "").toLowerCase()}.cfg`;
+            const filename = `${ep.mac.replace(/:/g, "").toUpperCase()}.cfg`;
             $("#current-file").value = filename;
             const model = modelFromLabel(ep.label);
             if (model && model !== $("#model-select").value) {

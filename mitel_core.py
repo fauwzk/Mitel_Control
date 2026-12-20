@@ -19,7 +19,7 @@ from contextlib import contextmanager
 import paramiko
 from PIL import Image, ImageOps
 
-from phone_schemas import SCHEMA_VERSION, builtin_schemas
+from phone_schemas import SCHEMA_VERSION, TIME_ZONE_NAMES, builtin_schemas
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.environ.get("DATA_DIR", BASE_DIR)
@@ -80,6 +80,57 @@ def load_schema(name):
 
 
 # --- Fichiers .cfg -----------------------------------------------------------
+
+# --- Fuseau horaire ------------------------------------------------------------
+# Les Mitel attendent un code de leur annexe A (« FR-Paris »). Le firmware 6.x ignore les
+# chaînes POSIX (« CET-1CEST,M3.5.0,M10.5.0 ») et reste en UTC : on les convertit au chargement.
+
+POSIX_TZ_TO_MITEL = {
+    "CET-1CEST": "FR-Paris", "MET-1MEST": "FR-Paris", "CET-1": "FR-Paris",
+    "WET0WEST": "PT-Lisbon", "GMT0BST": "GB-London", "IST-1GMT0": "IE-Dublin",
+    "EET-2EEST": "GR-Athens", "MSK-3": "RU-Moscow",
+    "EST5EDT": "US-Eastern", "CST6CDT": "US-Central", "MST7MDT": "US-Mountain",
+    "PST8PDT": "US-Pacific", "AKST9AKDT": "US-Alaska", "HST10": "US-Hawaii",
+    "AST4": "MQ-Martinique", "AST4ADT": "CA-Atlantic", "NST3:30NDT": "CA-Newfoundland",
+    "<-03>3": "GF-Cayenne", "<+04>-4": "MU-Mauritius",
+}
+
+
+def normalize_time_zone(value):
+    """Renvoie le code Mitel correspondant à value, ou None si aucune conversion n'est connue."""
+    v = (value or "").strip().strip('"')
+    if not v:
+        return None
+    by_lower = {n.lower(): n for n in TIME_ZONE_NAMES}
+    if v.lower() in by_lower:
+        return by_lower[v.lower()]
+    # POSIX : la partie avant la première virgule identifie le fuseau
+    posix = v.split(",", 1)[0].replace(" ", "")
+    if posix in POSIX_TZ_TO_MITEL:
+        return POSIX_TZ_TO_MITEL[posix]
+    # IANA (« Europe/Paris ») : on cherche la ville dans les codes Mitel
+    if "/" in v:
+        city = v.rsplit("/", 1)[1].replace("_", " ").lower()
+        for name in TIME_ZONE_NAMES:
+            if name.split("-", 1)[-1].lower() == city:
+                return name
+    return None
+
+
+def check_time_zone(data):
+    """Convertit « time zone name » en code Mitel si possible ; renvoie les avertissements."""
+    value = data.get("time zone name")
+    if not value:
+        return []
+    code = normalize_time_zone(value)
+    if code == value:
+        return []
+    if code:
+        data["time zone name"] = code
+        return [f'time zone name "{value}" is not a Mitel code (ignored by firmware 6.x): converted to {code}.']
+    return [f'time zone name "{value}" is not a Mitel code: firmware 6.x will ignore it and stay on UTC. '
+            "Pick a value from the Time zone list."]
+
 
 def generate_cfg_string(values, raw_text, server_ip):
     vals = {}
@@ -174,7 +225,7 @@ def parse_cfg_text(text, filename=None):
     if detected_model not in list_models():
         detected_model = None
 
-    return parsed_data, detected_model
+    return parsed_data, detected_model, check_time_zone(parsed_data)
 
 
 def safe_filename(name):

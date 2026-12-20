@@ -125,8 +125,8 @@ def parse_config():
     if not upload:
         raise core.OpError("No file received.")
     name = core.safe_filename(upload.filename)
-    parsed, model = core.parse_cfg_text(upload.read().decode("utf-8", errors="replace"), name)
-    return jsonify(data=parsed, model=model, filename=name)
+    parsed, model, warnings = core.parse_cfg_text(upload.read().decode("utf-8", errors="replace"), name)
+    return jsonify(data=parsed, model=model, filename=name, warnings=warnings)
 
 
 @app.post("/api/sftp/list")
@@ -141,8 +141,8 @@ def sftp_list():
 def sftp_download():
     data = body()
     name = core.safe_filename(data.get("name"))
-    parsed, model = core.parse_cfg_text(core.sftp_read(sftp_creds(data), data.get("path", ""), name), name)
-    return jsonify(data=parsed, model=model, filename=name)
+    parsed, model, warnings = core.parse_cfg_text(core.sftp_read(sftp_creds(data), data.get("path", ""), name), name)
+    return jsonify(data=parsed, model=model, filename=name, warnings=warnings)
 
 
 @app.post("/api/sftp/upload")

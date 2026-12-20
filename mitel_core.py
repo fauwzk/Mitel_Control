@@ -427,13 +427,37 @@ def _save_endpoints(endpoints):
         json.dump(endpoints, f, indent=4)
 
 
-def add_endpoint(mac, ip, label):
+def _endpoint_fields(mac, ip, label):
     mac = (mac or "").upper().strip()
     if not mac:
         raise OpError("MAC address is required!")
+    ip = (ip or "").strip()
+    if ip:
+        ip = _validate_ip(ip)
+    return {"mac": mac, "ip": ip, "label": (label or "").strip()}
+
+
+def add_endpoint(mac, ip, label):
+    entry = _endpoint_fields(mac, ip, label)
     with _endpoints_lock:
         endpoints = load_endpoints()
-        endpoints.append({"mac": mac, "ip": (ip or "").strip(), "label": (label or "").strip()})
+        if any(e["mac"] == entry["mac"] for e in endpoints):
+            raise OpError(f"{entry['mac']} is already in the inventory: select it and use Update Selected.")
+        endpoints.append(entry)
+        _save_endpoints(endpoints)
+    return endpoints
+
+
+def update_endpoint(old_mac, mac, ip, label):
+    entry = _endpoint_fields(mac, ip, label)
+    with _endpoints_lock:
+        endpoints = load_endpoints()
+        index = next((i for i, e in enumerate(endpoints) if e["mac"] == old_mac), None)
+        if index is None:
+            raise OpError(f"{old_mac} is no longer in the inventory.")
+        if entry["mac"] != old_mac and any(e["mac"] == entry["mac"] for e in endpoints):
+            raise OpError(f"{entry['mac']} is already in the inventory.")
+        endpoints[index] = entry
         _save_endpoints(endpoints)
     return endpoints
 

@@ -591,9 +591,10 @@ function initSftp() {
 
 // --- Inventaire --------------------------------------------------------------
 
-function renderInventory(endpoints) {
+function renderInventory(endpoints, keepSelectedMac = null) {
     state.inventory = endpoints;
     state.inventorySelected = null;
+    $("#update-endpoint").disabled = true;
     const list = $("#inventory");
     list.replaceChildren();
     if (!endpoints.length) {
@@ -607,6 +608,11 @@ function renderInventory(endpoints) {
             list.querySelectorAll("li").forEach((x) => x.classList.remove("selected"));
             li.classList.add("selected");
             state.inventorySelected = ep;
+            $("#update-endpoint").disabled = false;
+            // Remplit le formulaire pour pouvoir corriger l'IP, la MAC ou le libellé
+            $("#inv-ip").value = ep.ip;
+            $("#inv-mac").value = ep.mac;
+            $("#inv-label").value = ep.label;
             const filename = `${ep.mac.replace(/:/g, "").toUpperCase()}.cfg`;
             $("#current-file").value = filename;
             const model = modelFromLabel(ep.label);
@@ -620,6 +626,12 @@ function renderInventory(endpoints) {
             }
         });
         list.append(li);
+        // Après une modification, le poste reste sélectionné (sans recharger le modèle)
+        if (ep.mac === keepSelectedMac) {
+            li.classList.add("selected");
+            state.inventorySelected = ep;
+            $("#update-endpoint").disabled = false;
+        }
     }
 }
 
@@ -647,6 +659,24 @@ function initInventory() {
         $("#inv-label").value = "";
         setStatus("Endpoint added to inventory.", "ok");
     }));
+
+    $("#update-endpoint").addEventListener("click", (e) => {
+        const ep = state.inventorySelected;
+        if (!ep) {
+            setStatus("Select a phone in the inventory first.", "error");
+            return;
+        }
+        run(e.currentTarget, null, async () => {
+            const mac = $("#inv-mac").value.trim().toUpperCase();
+            const ip = $("#inv-ip").value.trim();
+            const { endpoints } = await api(`/api/endpoints/${encodeURIComponent(ep.mac)}`, {
+                method: "PUT",
+                json: { mac, ip, label: $("#inv-label").value },
+            });
+            renderInventory(endpoints, mac);
+            setStatus(`Endpoint ${mac} updated (IP ${ip || "none"}).`, "ok");
+        });
+    });
 
     $("#delete-endpoint").addEventListener("click", (e) => {
         const ep = state.inventorySelected;

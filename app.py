@@ -178,6 +178,13 @@ def add_endpoint():
     return jsonify(endpoints=core.add_endpoint(data.get("mac"), data.get("ip"), data.get("label")))
 
 
+@app.put("/api/endpoints/<mac>")
+@api
+def update_endpoint(mac):
+    data = body()
+    return jsonify(endpoints=core.update_endpoint(mac, data.get("mac"), data.get("ip"), data.get("label")))
+
+
 @app.delete("/api/endpoints/<mac>")
 @api
 def delete_endpoint(mac):

@@ -25,6 +25,8 @@ Ouvrir `http://<serveur>:8000` et se connecter avec `APP_PASSWORD`.
 - Les données (inventaire `endpoints.json`, modèles `phone_models/`) sont persistées dans le volume `mitel-data` (`/data`).
 - Le serveur doit pouvoir joindre les téléphones et le serveur SFTP/TFTP.
 - « Auto-Fetch MAC » (ARP) nécessite `network_mode: host` (voir `docker-compose.yml`).
+  En mode hôte, la section `ports` est ignorée et l'application écoute directement sur le port 8000 de l'hôte.
+  S'il est déjà pris (Portainer, par exemple), ajouter `PORT: 8067` (ou un autre port libre) sous `environment`.
 - Pour une exposition sur Internet, placer un reverse proxy HTTPS (Caddy, Traefik, nginx) devant le port 8000 et passer `SESSION_COOKIE_SECURE=1`.
 - Les identifiants SFTP et le mot de passe web des téléphones ne sont jamais stockés côté serveur : ils sont envoyés à chaque action.
 

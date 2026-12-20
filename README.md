@@ -20,14 +20,14 @@ cp .env.example .env   # définir APP_PASSWORD et SECRET_KEY
 docker compose up -d --build
 ```
 
-Ouvrir `http://<serveur>:8000` et se connecter avec `APP_PASSWORD`.
+Ouvrir `http://<serveur>:8067` et se connecter avec `APP_PASSWORD`.
 
 - Les données (inventaire `endpoints.json`, modèles `phone_models/`) sont persistées dans le volume `mitel-data` (`/data`).
 - Le serveur doit pouvoir joindre les téléphones et le serveur SFTP/TFTP.
-- « Auto-Fetch MAC » (ARP) nécessite `network_mode: host` (voir `docker-compose.yml`).
-  En mode hôte, la section `ports` est ignorée et l'application écoute directement sur le port 8000 de l'hôte.
-  S'il est déjà pris (Portainer, par exemple), ajouter `PORT: 8067` (ou un autre port libre) sous `environment`.
-- Pour une exposition sur Internet, placer un reverse proxy HTTPS (Caddy, Traefik, nginx) devant le port 8000 et passer `SESSION_COOKIE_SECURE=1`.
+- Le conteneur tourne en `network_mode: host`, nécessaire à « Auto-Fetch MAC » (ARP), sur un hôte Linux.
+  L'application écoute directement sur le port `PORT` de l'hôte (8067 par défaut, modifiable dans `.env`).
+  Sans mode hôte, voir le commentaire dans `docker-compose.yml`.
+- Pour une exposition sur Internet, placer un reverse proxy HTTPS (Caddy, Traefik, nginx) devant le port 8067 et passer `SESSION_COOKIE_SECURE=1`.
 - Les identifiants SFTP et le mot de passe web des téléphones ne sont jamais stockés côté serveur : ils sont envoyés à chaque action.
 
 ## Redémarrage des postes

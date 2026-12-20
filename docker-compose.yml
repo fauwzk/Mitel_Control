@@ -10,13 +10,16 @@ services:
       # Mettre à 1 derrière un reverse proxy HTTPS
       SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-0}
       TZ: Europe/Paris
-    ports:
-      - "8067:8000"
+      # Port d'écoute de l'application, directement sur l'hôte (mode réseau hôte)
+      PORT: ${PORT:-8067}
+    # Mode réseau hôte : nécessaire à "Auto-Fetch MAC" (ARP sur le réseau des téléphones),
+    # hôte Linux uniquement. La section "ports" ne s'applique pas dans ce mode.
+    # Sans mode hôte : supprimer network_mode et PORT, et publier le port avec
+    #   ports:
+    #     - "8067:8000"
+    network_mode: host
     volumes:
       - mitel-data:/data
-    # "Auto-Fetch MAC" (ARP) ne fonctionne que sur le même réseau L2 que les téléphones :
-    # remplacer la section "ports" par la ligne suivante (hôte Linux uniquement).
-    # network_mode: host
 
 volumes:
   mitel-data:

@@ -52,7 +52,8 @@ git clone https://github.com/fauwzk/Mitel_Control.git /root/Mitel_Control
 /root/Mitel_Control/update.sh
 ```
 
-- Le module n'est pas signé : FreePBX affiche un avertissement de sécurité.
+- `update.sh` signe le module localement (`freepbx/sign.sh`), pour ce serveur seulement : FreePBX ne le signale plus comme
+  non signé, mais prévient toujours si ses fichiers sont modifiés.
 - Avant chaque remplacement, l'ancien `.cfg` est conservé en `.cfg.bak`.
 - Désinstallation : `fwconsole ma uninstall mitelconfig` (supprime aussi l'inventaire du module).
 

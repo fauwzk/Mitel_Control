@@ -24,5 +24,6 @@ find "$src" -name '*.php' -print0 | while IFS= read -r -d '' f; do php -l "$f" >
 php tests/compat.php
 
 rsync -a --delete --chown=asterisk:asterisk --chmod=D755,F644 "$src/" "$dest/"
+bash freepbx/sign.sh
 fwconsole ma install mitelconfig
 fwconsole reload

@@ -25,9 +25,10 @@ POSTES = [("13", "le fixe de la petite chambre", r"sangoma|fixe|petite chambre")
           ("17", "le Mitel 69 20", r"6920i?"),
           ("12", "l'aïe faune", r"i ?phone|portable|mobile"),
           ("11", "la tour", r"tour"),
-          ("10", "toute la maison", r"maison|tout le monde|tous les (telephones|postes)"),
+          ("10", "toute la maison", r"maison|tou[ts]? le monde|tous les (telephones|postes)"),
           ("20", "le poste de test", r"poste de test")]
-APPEL = r"\b(appell?e[rz]?|telephone[rz]? (a|au|aux)|joindre|contacte[rz]?|fai[ts] sonner)\b"
+# la reconnaissance écrit parfois « appellent », « appel » ou « à pelle » ; « je m'appelle » n'est pas un ordre
+APPEL = r"(?<!\bm )(?<!\bs )(?<!\bt )\b(r?appell?(e|es|ent|er|ez|s)?|a (la )?pelles?|telephone[rz]? (a|au|aux)|joindre|contacte[rz]?|fai[ts] sonner)\b"
 
 
 QUITTER = r"\b(quitte[rz]?|raccroche[rz]?|au revoir|arrete[rz]?|termine[rz]?|stop|c est tout)\b"

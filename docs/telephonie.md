@@ -63,7 +63,7 @@ Le 10 fait sonner la maison pendant 20 secondes : postes 11, 13, 14, 15, 16 et 1
 | 10 | Groupe maison | Boîte 13 |
 | 11 | Tour | Oui |
 | 12 | iPhone | Oui |
-| 13 | Sangoma, petite chambre | Oui, sert aussi de répondeur de la ligne fixe |
+| 13 | Sangoma, petite chambre | Oui |
 | 14 | DECT, petite chambre | Non |
 | 15 | Mitel 6863i | Oui |
 | 16 | Mitel 6867i | Oui |
@@ -71,6 +71,8 @@ Le 10 fait sonner la maison pendant 20 secondes : postes 11, 13, 14, 15, 16 et 1
 | 20 | Poste de test | Non |
 | 91, 92, 93 | Prises analogiques du SPA8800 (93 : fax) | Non |
 | 1000 | Modem | Non |
+
+Composer le 19 ouvre les messages de la ligne fixe, sans code, depuis un poste de la maison. Un appel de la ligne fixe vers le 10 sans réponse arrive aussi dans la boîte 19 ; un appel interne ou Discord arrive dans la boîte 13.
 
 Pour appeler vers l’extérieur, composer un préfixe puis le numéro :
 
@@ -134,7 +136,7 @@ Sans choix ou sans réponse à l’accueil, l’appel va au répondeur. La nuit,
 - **Contacts connus :** numéros du groupe « Externes » de Contact Manager. Les numéros masqués passent par le menu silencieux.
 - **Démarchage :** les préfixes officiels sont raccrochés (0162, 0163, 0270, 0271, 0377, 0378, 0424, 0425, 0568, 0569, 0937 à 0939, 09475 à 09479, 0948, 0949).
 - **Mode nuit :** de 23 h à 7 h, heure de Paris. \*271 ou la touche Nuit force l’état jusqu’au changement d’horaire suivant.
-- **Répondeur :** boîte 13. Chaque nouveau message est envoyé en audio sur Discord.
+- **Répondeur :** boîte 19, réservée à la ligne fixe. Chaque nouveau message est envoyé en audio sur Discord, comme ceux de la boîte 13.
 
 ### Menu privé
 

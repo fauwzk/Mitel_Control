@@ -3,6 +3,7 @@
 freepbx/mitelconfig/** text eol=lf
 airplay/** text=auto eol=lf
 horloge/** text=auto eol=lf
+repondeur/** text=auto eol=lf
 reconnaissance/** text=auto eol=lf
 supervision/** text=auto eol=lf
 *.wav binary

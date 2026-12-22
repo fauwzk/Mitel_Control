@@ -135,6 +135,7 @@ Sans choix ou sans réponse à l’accueil, l’appel va au répondeur. La nuit,
 - **Démarchage :** les préfixes officiels sont raccrochés (0162, 0163, 0270, 0271, 0377, 0378, 0424, 0425, 0568, 0569, 0937 à 0939, 09475 à 09479, 0948, 0949).
 - **Mode nuit :** de 23 h à 7 h, heure de Paris. \*271 ou la touche Nuit force l’état jusqu’au changement d’horaire suivant.
 - **Répondeur :** boîte 19, réservée à la ligne fixe. Chaque nouveau message est envoyé en audio sur Discord, comme ceux de la boîte 13.
+- **Appel reçu :** chaque appel de la ligne fixe est annoncé sur Discord, avec le numéro et le nom si c’est un contact. Les numéros de démarchage bloqués ne sont pas annoncés.
 
 ### Menu privé
 
@@ -280,6 +281,7 @@ cd /root/supervision && docker compose restart
 | Un contact tombe sur le menu silencieux | Son numéro doit être dans le groupe « Externes » |
 | Une touche ou un réglage de Mitel n’apparaît pas | Redémarrer le téléphone |
 | Pas de message vocal sur Discord | `journalctl -u repondeur-discord` |
+| La ligne fixe raccroche toute seule | Page du SPA8800, « Last PSTN Disconnect Reason ». Si « Disconnect Tone », allonger Disconnect Tone de Line 1 (5 secondes) |
 | Écho ou volume de la ligne fixe | Gains de Line 1 sur le SPA8800 : −3 vers la ligne, 0 vers la maison |
 | Zabbix ou AirPlay injoignable | État des services : `docker ps` sur fets-host |
 
@@ -292,7 +294,7 @@ cd /root/supervision && docker compose restart
 | FreePBX | /etc/asterisk/confbridge\_custom.conf | Réglage de la voix pendant les annonces |
 | FreePBX | /tftpboot | Un fichier .cfg par Mitel, nommé par adresse MAC |
 | FreePBX | /var/lib/asterisk/sounds/custom et fr/custom | Messages vocaux des menus (voix Piper) |
-| FreePBX | /var/lib/asterisk/agi-bin | horloge.py, meteo.py et reconnaissance.py |
+| FreePBX | /var/lib/asterisk/agi-bin | horloge.py, meteo.py, reconnaissance.py et appel-discord.py |
 | FreePBX | /usr/local/bin | radio-hd, airplay-appel, repondeur-discord, asterisk-etat |
 | FreePBX | /root/Mitel\_Control | Copie du dépôt, pour les mises à jour |
 | fets-host | /root/airplay | Récepteur AirPlay et relais (port 8069, réservé au FreePBX) |

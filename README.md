@@ -81,6 +81,7 @@ rien n'est installé si `tests/compat.php` détecte une différence avec la vers
 - `airplay/` : récepteur AirPlay écouté depuis les téléphones (`*884`) ;
 - `reconnaissance/` : commandes vocales (`*885`) ;
 - `horloge/` : horloge parlante (`*60`) ;
+- `repondeur/` : annonce des appels de la ligne fixe sur Discord ;
 - `supervision/` : Zabbix et relevé d'état d'Asterisk.
 
 ## Développement

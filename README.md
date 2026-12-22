@@ -57,6 +57,9 @@ git clone https://github.com/fauwzk/Mitel_Control.git /root/Mitel_Control
 - L'annuaire `directory.csv` réunit les extensions et les contacts externes partagés de Contact Manager. Il est refait à
   chaque « Apply Config » et vérifié toutes les 10 minutes ; les téléphones le relisent au démarrage. Le préfixe de sortie
   des contacts externes est le réglage `directory_prefix` du module (vide par défaut).
+- Une touche de type `xml` peut afficher ce même annuaire en direct, sans redémarrer le téléphone, avec la valeur
+  `http://<IP du FreePBX>/admin/ajax.php?module=mitelconfig&command=phonebook`. Pour le
+  « Remote Phone Book » d'un Yealink, ajouter `&format=yealink` à cette adresse. Cette page n'est servie qu'au réseau local.
 - Avant chaque remplacement, l'ancien `.cfg` est conservé en `.cfg.bak`.
 - Désinstallation : `fwconsole ma uninstall mitelconfig` (supprime aussi l'inventaire du module).
 

@@ -303,6 +303,51 @@ class MitelCore {
 		return stream_get_contents($fp);
 	}
 
+	/**
+	 * Menu XML affiché par la touche « Annuaire » des téléphones, à partir du même CSV que l'annuaire
+	 * copié. Les téléphones acceptent 30 lignes par écran : la suite est sur la page suivante.
+	 */
+	public static function directoryXml($csv, $url, $page = 1) {
+		$rows = self::directoryRows($csv);
+		$pages = array_chunk($rows, 28);
+		$page = max(1, min((int) $page, count($pages)));
+		$esc = static fn($text) => htmlspecialchars($text, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+		$xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
+		if (!$rows) {
+			return $xml . "<AastraIPPhoneTextScreen>\n<Title>Annuaire</Title>\n<Text>Annuaire vide</Text>\n</AastraIPPhoneTextScreen>\n";
+		}
+		$xml .= "<AastraIPPhoneTextMenu destroyOnExit=\"yes\">\n<Title>Annuaire</Title>\n";
+		foreach ($pages[$page - 1] as [$name, $number]) {
+			$xml .= "<MenuItem><Prompt>{$esc($name)}</Prompt><URI>Dial:{$esc($number)}</URI><Dial>{$esc($number)}</Dial></MenuItem>\n";
+		}
+		if ($page < count($pages)) {
+			$xml .= "<MenuItem><Prompt>Suite...</Prompt><URI>{$esc($url . '&page=' . ($page + 1))}</URI></MenuItem>\n";
+		}
+		return $xml . "</AastraIPPhoneTextMenu>\n";
+	}
+
+	/** Le même annuaire pour le « Remote Phone Book » des téléphones et bases DECT Yealink. */
+	public static function directoryYealinkXml($csv) {
+		$xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n<YealinkIPPhoneDirectory>\n";
+		foreach (self::directoryRows($csv) as [$name, $number]) {
+			$name = htmlspecialchars($name, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+			$xml .= "<DirectoryEntry><Name>$name</Name><Telephone>$number</Telephone></DirectoryEntry>\n";
+		}
+		return $xml . "</YealinkIPPhoneDirectory>\n";
+	}
+
+	private static function directoryRows($csv) {
+		$rows = array_map(static fn($line) => str_getcsv($line), preg_split('/\n/', trim($csv), -1, PREG_SPLIT_NO_EMPTY));
+		usort($rows, static fn($a, $b) => strnatcasecmp($a[0], $b[0]));
+		return $rows;
+	}
+
+	/** Vrai pour une adresse privée du réseau local (IPv4). */
+	public static function isLan($ip) {
+		return filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) !== false
+			&& preg_match('/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/', $ip) === 1;
+	}
+
 	/** Numéro composable depuis la France : +33 6… devient 06…, les autres pays 00… */
 	public static function dialable($number) {
 		$number = preg_replace('/\(0\)|[^0-9+]/', '', (string) $number);

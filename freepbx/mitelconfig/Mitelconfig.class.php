@@ -12,6 +12,7 @@ use Mitelconfig\OpError;
  */
 class Mitelconfig extends \FreePBX_Helpers implements \BMO {
 	private const TFTP_DIR = '/tftpboot';
+	private const PHONEBOOK = 'phonebook';
 	private const COMMANDS = [
 		'schemas', 'schema', 'generate', 'parse', 'files', 'read', 'write', 'wallpaper',
 		'endpoints', 'addendpoint', 'updateendpoint', 'deleteendpoint',
@@ -105,7 +106,31 @@ class Mitelconfig extends \FreePBX_Helpers implements \BMO {
 	// --- Ajax ----------------------------------------------------------------
 
 	public function ajaxRequest($command, &$setting) {
+		if ($command === self::PHONEBOOK) {
+			// Lu par les téléphones, sans session FreePBX : l'accès est limité au réseau local
+			$setting['authenticate'] = false;
+			$setting['allowremote'] = true;
+			return MitelCore::isLan($_SERVER['REMOTE_ADDR'] ?? '') && !isset($_SERVER['HTTP_X_FORWARDED_FOR']);
+		}
 		return in_array($command, self::COMMANDS, true);
+	}
+
+	/** Annuaire en direct : les téléphones attendent du XML, pas la réponse JSON de FreePBX. */
+	public function ajaxCustomHandler() {
+		if (($_REQUEST['command'] ?? '') !== self::PHONEBOOK) {
+			return false;
+		}
+		$url = "http://{$_SERVER['SERVER_ADDR']}/admin/ajax.php?module=mitelconfig&command=" . self::PHONEBOOK;
+		$page = is_scalar($_GET['page'] ?? null) ? (int) $_GET['page'] : 1;
+		$xml = ($_GET['format'] ?? '') === 'yealink'
+			? MitelCore::directoryYealinkXml($this->directory())
+			: MitelCore::directoryXml($this->directory(), $url, $page);
+		header_remove();
+		header('Content-Type: text/xml; charset=UTF-8');
+		header('Content-Length: ' . strlen($xml));
+		header('Cache-Control: no-store');
+		echo $xml;
+		return true;
 	}
 
 	public function ajaxHandler() {

@@ -13,6 +13,7 @@ class PhoneDropped extends \Exception {}
  */
 class MitelCore {
 	private const WALLPAPER_NAME = 'fond_leger.png';
+	private const DIRECTORY_NAME = 'directory.csv';
 	private const REBOOT_XML = '<AastraIPPhoneExecute><ExecuteItem URI="Command: Reset"/></AastraIPPhoneExecute>';
 	private const REBOOT_CONFIRM_SECONDS = 15;
 
@@ -258,6 +259,11 @@ class MitelCore {
 		}
 		// Le serveur TFTP lit souvent sous un autre utilisateur
 		@chmod($tmp, is_file($path) ? fileperms($path) & 0777 : 0644);
+		// « fwconsole reload » tourne en root : garder le propriétaire du dossier
+		if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
+			@chown($tmp, fileowner($this->tftpDir));
+			@chgrp($tmp, filegroup($this->tftpDir));
+		}
 		if (!@rename($tmp, $path)) {
 			@unlink($tmp);
 			throw new OpError("Cannot replace $path.");
@@ -276,6 +282,41 @@ class MitelCore {
 		}
 		$this->atomicWrite($name, $content);
 		return ['filename' => $name, 'backup' => $backup];
+	}
+
+	/**
+	 * Annuaire téléchargé par les téléphones (« directory 1 ») : nom, numéro, ligne.
+	 * Noms réduits à l'ASCII simple, que toutes les versions de firmware savent lire.
+	 */
+	public static function directoryCsv(array $contacts) {
+		$fp = fopen('php://temp', 'w+');
+		foreach ($contacts as $contact) {
+			$name = html_entity_decode((string) $contact['name'], ENT_QUOTES, 'UTF-8');
+			$name = (string) @iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $name);
+			$name = trim(preg_replace('/\s+/', ' ', preg_replace('/[^a-zA-Z0-9\s]/', '', $name)));
+			$number = preg_replace('/[^0-9]/', '', (string) $contact['number']);
+			if ($name !== '' && $number !== '') {
+				fputcsv($fp, [$name, $number, '1']);
+			}
+		}
+		rewind($fp);
+		return stream_get_contents($fp);
+	}
+
+	/** Numéro composable depuis la France : +33 6… devient 06…, les autres pays 00… */
+	public static function dialable($number) {
+		$number = preg_replace('/\(0\)|[^0-9+]/', '', (string) $number);
+		return preg_replace(['/^(\+|00)33/', '/^\+/'], ['0', '00'], $number);
+	}
+
+	/** Remplace l'annuaire s'il a changé. Une liste vide ne l'efface pas. */
+	public function writeDirectory($csv) {
+		$path = "{$this->tftpDir}/" . self::DIRECTORY_NAME;
+		if ($csv === '' || @file_get_contents($path) === $csv) {
+			return false;
+		}
+		$this->atomicWrite(self::DIRECTORY_NAME, $csv);
+		return true;
 	}
 
 	public function writeWallpaper($file) {

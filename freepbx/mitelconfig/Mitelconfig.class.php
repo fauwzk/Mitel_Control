@@ -30,8 +30,11 @@ class Mitelconfig extends \FreePBX_Helpers implements \BMO {
 		$this->db = $freepbx->Database;
 	}
 
-	public function install() {}
+	public function install() {
+		$this->freepbx->Job->addClass('mitelconfig', 'directory', 'FreePBX\modules\Mitelconfig\Job', '*/10 * * * *');
+	}
 	public function uninstall() {
+		$this->freepbx->Job->remove('mitelconfig', 'directory');
 		$this->deleteAll();
 	}
 	public function backup() {}
@@ -43,6 +46,60 @@ class Mitelconfig extends \FreePBX_Helpers implements \BMO {
 		ob_start();
 		include __DIR__ . '/views/main.php';
 		return ob_get_clean();
+	}
+
+	// --- Annuaire des téléphones : extensions et contacts externes partagés -----------
+
+	/** Appelé à chaque « Apply Config ». */
+	public function genConfig() {
+		return ['directory' => $this->directory()];
+	}
+
+	public function writeConfig($conf) {
+		try {
+			(new MitelCore(self::TFTP_DIR, __DIR__ . '/schemas'))->writeDirectory($conf['directory'] ?? '');
+		} catch (OpError $e) {
+			// L'annuaire ne doit jamais empêcher FreePBX d'appliquer sa configuration
+			dbug('mitelconfig: ' . $e->getMessage());
+		}
+	}
+
+	public function refreshDirectory() {
+		$this->writeConfig($this->genConfig());
+	}
+
+	private function directory() {
+		$sql = "SELECT name, extension AS number FROM users WHERE extension REGEXP '^[0-9]+$' ORDER BY name";
+		$contacts = $this->db->query($sql)->fetchAll(\PDO::FETCH_ASSOC);
+		return MitelCore::directoryCsv(array_merge($contacts, $this->externalContacts()));
+	}
+
+	/**
+	 * Contacts des groupes externes de Contact Manager visibles par tous (owner = -1). Le réglage
+	 * « directory_prefix » du module est le préfixe à composer pour sortir (ex. : 9).
+	 */
+	private function externalContacts() {
+		if (!$this->freepbx->Modules->checkStatus('contactmanager')) {
+			return [];
+		}
+		$prefix = (string) $this->getConfig('directory_prefix');
+		$sql = "SELECT e.id, e.displayname, e.fname, e.lname, e.company, n.number, n.type
+			FROM contactmanager_groups g
+			JOIN contactmanager_group_entries e ON e.groupid = g.id
+			JOIN contactmanager_entry_numbers n ON n.entryid = e.id
+			WHERE g.type = 'external' AND g.owner = -1 AND n.number <> ''
+			ORDER BY e.displayname, e.id, n.id";
+		$rows = $this->db->query($sql)->fetchAll(\PDO::FETCH_ASSOC);
+		$perContact = array_count_values(array_column($rows, 'id'));
+		$contacts = [];
+		foreach ($rows as $row) {
+			$name = $row['displayname'] ?: (trim("{$row['fname']} {$row['lname']}") ?: $row['company']);
+			$contacts[] = [
+				'name' => $perContact[$row['id']] > 1 ? "$name {$row['type']}" : $name,
+				'number' => $prefix . MitelCore::dialable($row['number']),
+			];
+		}
+		return $contacts;
 	}
 
 	// --- Ajax ----------------------------------------------------------------

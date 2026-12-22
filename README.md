@@ -54,6 +54,9 @@ git clone https://github.com/fauwzk/Mitel_Control.git /root/Mitel_Control
 
 - `update.sh` signe le module localement (`freepbx/sign.sh`), pour ce serveur seulement : FreePBX ne le signale plus comme
   non signé, mais prévient toujours si ses fichiers sont modifiés.
+- L'annuaire `directory.csv` réunit les extensions et les contacts externes partagés de Contact Manager. Il est refait à
+  chaque « Apply Config » et vérifié toutes les 10 minutes ; les téléphones le relisent au démarrage. Le préfixe de sortie
+  des contacts externes est le réglage `directory_prefix` du module (vide par défaut).
 - Avant chaque remplacement, l'ancien `.cfg` est conservé en `.cfg.bak`.
 - Désinstallation : `fwconsole ma uninstall mitelconfig` (supprime aussi l'inventaire du module).
 

@@ -4,7 +4,7 @@ Téléphonie de mon home lab, au 22 décembre 2026. Adresses et noms propres à 
 
 ## Vue d’ensemble
 
-Tout passe par un FreePBX 17 qui relie six téléphones, la ligne fixe Orange et Discord. Un second serveur, docker-host, héberge la supervision et la musique AirPlay.
+Tout passe par un FreePBX 17 qui relie six téléphones, la ligne fixe Orange et Discord. Une machine virtuelle dédiée, fets-host, héberge la supervision, la musique AirPlay, la reconnaissance vocale et Mitel Control.
 
 | Appareil | Adresse | Rôle |
 | --- | --- | --- |
@@ -17,8 +17,7 @@ Tout passe par un FreePBX 17 qui relie six téléphones, la ligne fixe Orange et
 | Yealink W70B | 10.19.13.12 | Base DECT, poste 14 |
 | Sangoma S705 | 10.19.13.13 | Poste 13 |
 | Mitel 6920 | 10.19.13.14 | Poste 17 |
-| docker-host | 10.19.5.127 (DHCP) | [Zabbix](http://10.19.5.127:8068) et récepteur AirPlay |
-| moon | 10.19.255.2 | Mitel Control (port 8067) et reconnaissance vocale (port 8071) |
+| fets-host (machine virtuelle Proxmox) | 10.19.13.254 | [Zabbix](http://10.19.13.254:8068), [Mitel Control](http://10.19.13.254:8067), AirPlay (port 8069), reconnaissance vocale (port 8071) |
 
 ## Inventaire
 
@@ -43,16 +42,15 @@ Versions relevées sur les appareils le 22 décembre 2026.
 | FreePBX | PHP | 8.2.37 |
 | FreePBX | Module Mitel Control | 17.0.4 |
 | FreePBX | Agent Zabbix | 6.0.14 |
-| docker-host | Debian | 12 |
-| docker-host | Docker | 29.10.2 |
-| docker-host | Zabbix | 7.0.33 |
-| docker-host | PostgreSQL | 16.16 |
-| docker-host | shairport-sync (AirPlay) | 4.3.7 |
-| moon | Debian | 13 |
-| moon | Docker | 29.10.2 |
-| moon | Mitel Control | commit c536ebc |
+| fets-host | Debian | 12 |
+| fets-host | Docker | 29.10.2 |
+| fets-host | Zabbix | 7.0.33 |
+| fets-host | PostgreSQL | 16.16 |
+| fets-host | shairport-sync (AirPlay) | 4.3.7 |
+| fets-host | faster-whisper (voix) | 1.2.1 |
+| fets-host | Mitel Control | commit 63379ee |
 
-Le FreePBX a 4 cœurs et 6 Go de mémoire, docker-host 4 cœurs et 2 Go, moon 6 cœurs et 32 Go.
+Le FreePBX a 4 cœurs et 6 Go de mémoire, fets-host 6 cœurs, 6 Go de mémoire et 11 Go de disque.
 
 ## Numéros
 
@@ -206,32 +204,32 @@ Les numéros extérieurs et les urgences ne peuvent pas être appelés à la voi
 
 Les mots reconnus se modifient dans /var/lib/asterisk/agi-bin/reconnaissance.py, listes RADIOS, POSTES, METEO et QUITTER.
 
-- **Moteur :** faster-whisper 1.2.1, modèle small, sur moon. Le son reste sur le réseau local ; seul le texte part sur Discord.
+- **Moteur :** faster-whisper 1.2.1, modèle small, sur fets-host. Le son reste sur le réseau local ; seul le texte part sur Discord.
 - **Temps de réponse :** environ 2 secondes pour une phrase de 3 à 4 secondes.
 - **Mémoire :** 1,1 Go utilisé, 2 Go au maximum.
 - **Limite :** 20 secondes par phrase, vingt phrases relues par appel.
 
 ### Changer de machine
 
-Prévoir 2 Go de mémoire libre. docker-host, avec 2 Go au total, doit d’abord en recevoir davantage.
+Prévoir 2 Go de mémoire libre. Le processeur doit avoir AVX2 (type « host » dans Proxmox).
 
-1. Copier le dossier /root/reconnaissance de moon sur la nouvelle machine.
+1. Copier le dossier /root/reconnaissance de fets-host sur la nouvelle machine.
 2. Sur la nouvelle machine, démarrer le service. Le modèle (486 Mo) se télécharge tout seul.
 3. Sur le FreePBX, indiquer la nouvelle adresse. L’effet est immédiat.
-4. Essayer \*885, puis arrêter l’ancien service sur moon.
+4. Essayer \*885, puis arrêter l’ancien service sur fets-host.
 
 ```bash
 # 2. nouvelle machine
 cd /root/reconnaissance && docker compose up -d --build
 # 3. FreePBX
 sed -i 's#^SERVEUR=.*#SERVEUR=http://NOUVELLE_ADRESSE:8071#' /etc/fets-reconnaissance.conf
-# 4. moon
+# 4. fets-host
 cd /root/reconnaissance && docker compose down
 ```
 
 ## Supervision
 
-Zabbix surveille le FreePBX, le SPA8800, le switch et les téléphones. Le tableau de bord « Fets » est à l’adresse [10.19.5.127:8068](http://10.19.5.127:8068).
+Zabbix surveille le FreePBX, le SPA8800, le switch et les téléphones. Le tableau de bord « Fets » est à l’adresse [10.19.13.254:8068](http://10.19.13.254:8068).
 
 Deux types d’alertes arrivent sur Discord :
 
@@ -263,7 +261,7 @@ asterisk -rx "database del AIRPLAY appel"
 cd /root/Mitel_Control && ./update.sh
 ```
 
-**Relancer l’AirPlay ou Zabbix** (sur docker-host) :
+**Relancer l’AirPlay ou Zabbix** (sur fets-host) :
 
 ```bash
 cd /root/airplay && docker compose restart
@@ -283,7 +281,7 @@ cd /root/supervision && docker compose restart
 | Une touche ou un réglage de Mitel n’apparaît pas | Redémarrer le téléphone |
 | Pas de message vocal sur Discord | `journalctl -u repondeur-discord` |
 | Écho ou volume de la ligne fixe | Gains de Line 1 sur le SPA8800 : −3 vers la ligne, 0 vers la maison |
-| Zabbix ou AirPlay injoignable | L’adresse de docker-host a pu changer (DHCP) |
+| Zabbix ou AirPlay injoignable | État des services : `docker ps` sur fets-host |
 
 ## Fichiers et services
 
@@ -297,8 +295,10 @@ cd /root/supervision && docker compose restart
 | FreePBX | /var/lib/asterisk/agi-bin/meteo.py | Bulletin météo |
 | FreePBX | /usr/local/bin | radio-hd, airplay-appel, repondeur-discord, asterisk-etat |
 | FreePBX | /root/Mitel\_Control | Copie du dépôt, pour les mises à jour |
-| docker-host | /root/airplay | Récepteur AirPlay et relais (port 8069, réservé au FreePBX) |
-| docker-host | /root/supervision | Zabbix |
+| fets-host | /root/airplay | Récepteur AirPlay et relais (port 8069, réservé au FreePBX) |
+| fets-host | /root/supervision | Zabbix |
+| fets-host | /root/reconnaissance | Reconnaissance vocale (port 8071, réservé au FreePBX) |
+| fets-host | /root/Mitel_Control | Application web Mitel Control (port 8067) |
 | GitHub | Ce dépôt | Application web, module FreePBX, AirPlay, supervision, reconnaissance vocale et documentation |
 
 Services du FreePBX : `freepbx`, `tftpd-hpa`, `airplay-appel`, `repondeur-discord.path`, `zabbix-agent`.
@@ -310,7 +310,7 @@ Les sauvegardes faites avant chaque modification sont dans /root/backup-\* sur l
 **Urgences : garder un portable à portée.** Composer 15 ou 17 fait sonner un Mitel, pas le SAMU ni la police. Le 9 suivi du 112 devrait sortir par la ligne fixe, mais cela n’a jamais été testé.
 
 - [ ] Créer une sauvegarde automatique du FreePBX sur une autre machine
-- [ ] Réserver les adresses DHCP de docker-host, du W70B et du 6863i
+- [ ] Réserver les adresses DHCP du W70B et du 6863i
 - [ ] Activer l’interphone automatique sur le combiné DECT et l’essayer avec \*102
 
 Limites connues :

@@ -4,7 +4,7 @@ ni si un téléphone écoute déjà. Tient aussi à jour le voyant de la touche 
 (Custom:AIRPLAY : occupé sans musique, libre quand il y en a)."""
 import datetime, os, shutil, subprocess, tempfile, time, urllib.request, zoneinfo
 
-URL = "http://10.19.5.127:8069/evenements"
+URL = "http://10.19.13.254:8069/evenements"
 APPEL = """Channel: Local/s@airplay-appel/n
 Codecs: slin16
 CallerID: "AirPlay" <*884>

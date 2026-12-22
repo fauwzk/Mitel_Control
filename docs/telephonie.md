@@ -1,0 +1,317 @@
+# FETS : Fauwzk Engineering Telephony Services
+
+Téléphonie de mon home lab, au 22 décembre 2026. Adresses et noms propres à mon réseau.
+
+## Vue d’ensemble
+
+Tout passe par un FreePBX 17 qui relie six téléphones, la ligne fixe Orange et Discord. Un second serveur, docker-host, héberge la supervision et la musique AirPlay.
+
+| Appareil | Adresse | Rôle |
+| --- | --- | --- |
+| FreePBX (Asterisk 22, conteneur Proxmox) | [10.19.13.1](http://10.19.13.1/admin) | Standard, menus vocaux, annuaire, fichiers des Mitel (TFTP) |
+| SPA8800 | 10.19.13.2 | Passerelle de la ligne fixe (Line 1) et prises analogiques |
+| Switch HP | 10.19.13.3 | Réseau et alimentation des téléphones |
+| A5000 | 10.19.13.5 | Ancien standard, éteint |
+| Mitel 6867i | 10.19.13.10 | Poste 16 |
+| Mitel 6863i | 10.19.13.11 | Poste 15 |
+| Yealink W70B | 10.19.13.12 | Base DECT, poste 14 |
+| Sangoma S705 | 10.19.13.13 | Poste 13 |
+| Mitel 6920 | 10.19.13.14 | Poste 17 |
+| docker-host | 10.19.5.127 (DHCP) | [Zabbix](http://10.19.5.127:8068) et récepteur AirPlay |
+| moon | 10.19.255.2 | Mitel Control (port 8067) et reconnaissance vocale (port 8071) |
+
+## Inventaire
+
+Versions relevées sur les appareils le 22 décembre 2026.
+
+| Appareil | Version |
+| --- | --- |
+| Mitel 6920 | 6.6.0.83 |
+| Mitel 6867i | 5.0.0.2039 |
+| Mitel 6863i | 5.1.0.2051 |
+| Yealink W70B | 146.85.65.4 |
+| Sangoma S705 | 3.0.4.88 |
+| Cisco SPA8800 | 6.1.11 (matériel 1.4.0) |
+| Switch HP 2520-8-PoE (J9137A) | Non relevée |
+| A5000 | Éteint, non relevée |
+
+| Machine | Logiciel | Version |
+| --- | --- | --- |
+| FreePBX | Debian | 12 |
+| FreePBX | FreePBX (framework) | 17.0.35 |
+| FreePBX | Asterisk | 22.12.0 |
+| FreePBX | PHP | 8.2.37 |
+| FreePBX | Module Mitel Control | 17.0.4 |
+| FreePBX | Agent Zabbix | 6.0.14 |
+| docker-host | Debian | 12 |
+| docker-host | Docker | 29.10.2 |
+| docker-host | Zabbix | 7.0.33 |
+| docker-host | PostgreSQL | 16.16 |
+| docker-host | shairport-sync (AirPlay) | 4.3.7 |
+| moon | Debian | 13 |
+| moon | Docker | 29.10.2 |
+| moon | Mitel Control | commit c536ebc |
+
+Le FreePBX a 4 cœurs et 6 Go de mémoire, docker-host 4 cœurs et 2 Go, moon 6 cœurs et 32 Go.
+
+## Numéros
+
+Le 10 fait sonner la maison pendant 20 secondes : postes 11, 13, 14, 15, 16 et 17. Sans réponse, l’appel va au répondeur.
+
+| Numéro | Poste | Messagerie |
+| --- | --- | --- |
+| 10 | Groupe maison | Boîte 13 |
+| 11 | Tour | Oui |
+| 12 | iPhone | Oui |
+| 13 | Sangoma, petite chambre | Oui, sert aussi de répondeur de la ligne fixe |
+| 14 | DECT, petite chambre | Non |
+| 15 | Mitel 6863i | Oui |
+| 16 | Mitel 6867i | Oui |
+| 17 | Mitel 6920 | Oui |
+| 20 | Poste de test | Non |
+| 91, 92, 93 | Prises analogiques du SPA8800 (93 : fax) | Non |
+| 1000 | Modem | Non |
+
+Pour appeler vers l’extérieur, composer un préfixe puis le numéro :
+
+| Préfixe | Sortie |
+| --- | --- |
+| 9 | Ligne fixe Orange |
+| 7 | Discord (71050 : Home Lab, 71234 : Zeub) |
+| 90 | Prise analogique 1 du SPA8800 |
+| 70, 71, 72 | Parquer un appel, puis le reprendre en place 71 ou 72 |
+
+## Codes et touches
+
+Tous les codes marchent depuis un poste de la maison. Le menu privé de la ligne fixe n’accepte que ceux marqués « Oui ».
+
+| Code | Action | Menu privé |
+| --- | --- | --- |
+| \*102 | Annonce sur tous les téléphones ; Mitel : décrochage automatique | Oui |
+| \*271 | Mode nuit : activer ou couper | Oui |
+| \*60 | Horloge parlante | Oui |
+| \*701 | Allumer le PC | Oui |
+| \*702 | Météo | Oui |
+| \*880 | Menu des radios | Oui |
+| \*881, \*882, \*883 | 1Power, Klassiks, Nostalgie | Oui |
+| \*884 | Musique AirPlay | Oui |
+| \*97 | Écouter sa messagerie | Non |
+| \*98 | Écouter une autre boîte | Non |
+| \*80 + poste | Interphone | Non |
+| \*76 | Ne pas déranger | Non |
+| \*72, \*73 | Activer, couper le renvoi d’appel | Non |
+| \*30 | Bloquer un numéro | Non |
+
+\*885 ouvre les commandes vocales. Il n’est pas accessible depuis le menu privé.
+
+Les renvois et la messagerie sont exclus du menu privé pour limiter les dégâts si son code fuit.
+
+### Touches des Mitel
+
+- **6920 et 6867i :** lignes Discord et Fixe, voyants des autres postes, DND, Météo, PC, Parquer, places 71 et 72, Interphone, trois radios, Nuit, Annonce, AirPlay, et Annuaire en bas de l’écran.
+- **6863i :** voyants des postes 17 et 14, et DND. Ses trois touches sont prises.
+- **Voyant AirPlay :** libre quand une musique est disponible, occupé sinon. Il marche sur tout téléphone avec une touche BLF réglée sur \*884.
+
+## Ligne fixe
+
+```mermaid
+flowchart TD
+    A[Appel sur la ligne fixe] --> B{Démarchage ?}
+    B -->|oui| C[Raccroché]
+    B -->|non| D{Contact connu ?}
+    D -->|non| E[Menu silencieux<br>15 s, sinon raccroche]
+    D -->|oui| F{Mode nuit ?}
+    E -->|touche 9| F
+    F -->|oui| G[Message de nuit]
+    F -->|non| H[Accueil<br>1 maison, 2 iPhone, 3 DECT]
+    G --> I[Répondeur<br>message envoyé sur Discord]
+    H --> I
+    H -->|9| J[Menu privé<br>protégé par un code]
+```
+
+Sans choix ou sans réponse à l’accueil, l’appel va au répondeur. La nuit, la touche 9 mène aussi au menu privé pendant le message.
+
+- **Contacts connus :** numéros du groupe « Externes » de Contact Manager. Les numéros masqués passent par le menu silencieux.
+- **Démarchage :** les préfixes officiels sont raccrochés (0162, 0163, 0270, 0271, 0377, 0378, 0424, 0425, 0568, 0569, 0937 à 0939, 09475 à 09479, 0948, 0949).
+- **Mode nuit :** de 23 h à 7 h, heure de Paris. \*271 ou la touche Nuit force l’état jusqu’au changement d’horaire suivant.
+- **Répondeur :** boîte 13. Chaque nouveau message est envoyé en audio sur Discord.
+
+### Menu privé
+
+| Touche | Action |
+| --- | --- |
+| 1, 2 | Discord Home Lab, Discord Zeub |
+| 3 | Météo, puis retour au menu |
+| 4 | Allumer le PC, puis retour au menu |
+| 5 | Radios et AirPlay |
+| 6 | Écouter la liste des codes étoile |
+| 7 | Écouter la liste des postes |
+| 0 | Revenir en arrière |
+| Numéro de poste | Appeler ce poste directement |
+
+Dans tous les sous-menus, 0 revient d’un cran : de la musique au menu des radios, puis au menu privé, puis à l’accueil.
+
+## Musique
+
+Pour envoyer de la musique, choisir « Téléphones » dans le menu AirPlay de l’iPhone. Le volume se règle sur le téléphone.
+
+- **Appel automatique :** quand la musique commence, les postes 11 et 13 à 17 sonnent 25 secondes. Le premier qui décroche écoute.
+- **Pas d’appel :** en mode nuit, si un téléphone écoute déjà, ou après une pause de moins de 5 minutes.
+- **Écouter plus tard :** \*884, ou touche 4 du menu des radios. Plusieurs postes peuvent écouter ensemble.
+- **Radios :** 1Power, Nostalgie et Klassiks, par \*880 ou en direct. Elles servent aussi de musique d’attente.
+
+Les Mitel reçoivent le son sans compression (L16, 16 kHz mono). Le DECT et le Sangoma utilisent le G722. Cette limite vient des téléphones : au-delà, il faut une enceinte.
+
+## Annuaire
+
+Les contacts se gèrent à un seul endroit : FreePBX, menu Admin, Contact Manager, groupe « Externes ».
+
+| Où ils apparaissent | Mise à jour |
+| --- | --- |
+| Touche Annuaire du 6920 et du 6867i | Immédiate |
+| Annuaire distant du Yealink | À l’ouverture de l’annuaire |
+| Nom affiché lors d’un appel | Au prochain appel |
+| Accès direct à l’accueil | Au prochain appel |
+| Annuaire copié dans les Mitel (directory.csv) | Fichier refait toutes les 10 minutes, lu au redémarrage du téléphone |
+
+Adresses de l’annuaire en direct, accessibles seulement depuis le réseau local :
+
+- **Mitel :** `http://10.19.13.1/admin/ajax.php?module=mitelconfig&command=phonebook`
+- **Yealink :** la même adresse, suivie de `&format=yealink`
+
+## Reconnaissance vocale
+
+Composer \*885, parler après le bip, puis se taire deux secondes. Le téléphone répond « D’accord », exécute la commande ou relit le texte, et l’envoie sur Discord.
+
+Après une radio (touche 0) ou la météo, le téléphone dit « Je vous écoute » et attend la commande suivante. Sans parole pendant 25 secondes environ, il raccroche.
+
+| Exemple de phrase | Action |
+| --- | --- |
+| « Mets la radio Nostalgie » | Lance la radio (aussi 1Power et Klassiks) |
+| « Mets la musique AirPlay » | Lance AirPlay |
+| « Mets la radio » | Menu des radios |
+| « Donne-moi la météo » | Bulletin météo |
+| « Appelle le 6920 » | Poste 17 (aussi 6867 et 6863) |
+| « Appelle la petite chambre » | Poste 13 |
+| « Appelle le téléphone sans fil » | Poste 14 |
+| « Appelle mon iPhone » | Poste 12 |
+| « Appelle la tour » | Poste 11 |
+| « Appelle tout le monde » | Groupe maison, 10 |
+| « Appelle le poste 15 » | Le poste indiqué |
+| « Quitter » ou « Au revoir » | Raccroche |
+
+Les numéros extérieurs et les urgences ne peuvent pas être appelés à la voix.
+
+Les mots reconnus se modifient dans /var/lib/asterisk/agi-bin/reconnaissance.py, listes RADIOS, POSTES, METEO et QUITTER.
+
+- **Moteur :** faster-whisper 1.2.1, modèle small, sur moon. Le son reste sur le réseau local ; seul le texte part sur Discord.
+- **Temps de réponse :** environ 2 secondes pour une phrase de 3 à 4 secondes.
+- **Mémoire :** 1,1 Go utilisé, 2 Go au maximum.
+- **Limite :** 20 secondes par phrase, vingt phrases relues par appel.
+
+### Changer de machine
+
+Prévoir 2 Go de mémoire libre. docker-host, avec 2 Go au total, doit d’abord en recevoir davantage.
+
+1. Copier le dossier /root/reconnaissance de moon sur la nouvelle machine.
+2. Sur la nouvelle machine, démarrer le service. Le modèle (486 Mo) se télécharge tout seul.
+3. Sur le FreePBX, indiquer la nouvelle adresse. L’effet est immédiat.
+4. Essayer \*885, puis arrêter l’ancien service sur moon.
+
+```bash
+# 2. nouvelle machine
+cd /root/reconnaissance && docker compose up -d --build
+# 3. FreePBX
+sed -i 's#^SERVEUR=.*#SERVEUR=http://NOUVELLE_ADRESSE:8071#' /etc/fets-reconnaissance.conf
+# 4. moon
+cd /root/reconnaissance && docker compose down
+```
+
+## Supervision
+
+Zabbix surveille le FreePBX, le SPA8800, le switch et les téléphones. Le tableau de bord « Fets » est à l’adresse [10.19.5.127:8068](http://10.19.5.127:8068).
+
+Deux types d’alertes arrivent sur Discord :
+
+- les pannes et leur fin, envoyées par Zabbix ;
+- les messages du répondeur, envoyés par le FreePBX.
+
+## Opérations courantes
+
+Les commandes se lancent en root sur le FreePBX, sauf indication contraire.
+
+**Changer le code du menu privé** (remplacer les deux valeurs) :
+
+```bash
+asterisk -rx "database put SVI NOUVEAU_CODE 1"
+asterisk -rx "database del SVI ANCIEN_CODE"
+asterisk -rx "database show SVI"
+```
+
+**Couper l’appel automatique AirPlay**, puis le remettre :
+
+```bash
+asterisk -rx "database put AIRPLAY appel 0"
+asterisk -rx "database del AIRPLAY appel"
+```
+
+**Mettre à jour le module Mitel Control :**
+
+```bash
+cd /root/Mitel_Control && ./update.sh
+```
+
+**Relancer l’AirPlay ou Zabbix** (sur docker-host) :
+
+```bash
+cd /root/airplay && docker compose restart
+cd /root/supervision && docker compose restart
+```
+
+**Modifier un réglage de Mitel :** changer le poste dans le module Mitel Control du FreePBX, puis redémarrer le téléphone.
+
+## Dépannage
+
+| Symptôme | À vérifier |
+| --- | --- |
+| Un poste ne reçoit plus d’appels | `asterisk -rx "pjsip show contacts"` : l’adresse doit être celle du téléphone. Un même numéro enregistré sur deux appareils bloque le poste. |
+| « Téléphones » absent de la liste AirPlay | iPhone sur le même réseau, puis `docker compose ps` dans /root/airplay |
+| Les téléphones ne sonnent pas au début d’un AirPlay | Mode nuit, pause de moins de 5 minutes, ou `journalctl -u airplay-appel` |
+| Un contact tombe sur le menu silencieux | Son numéro doit être dans le groupe « Externes » |
+| Une touche ou un réglage de Mitel n’apparaît pas | Redémarrer le téléphone |
+| Pas de message vocal sur Discord | `journalctl -u repondeur-discord` |
+| Écho ou volume de la ligne fixe | Gains de Line 1 sur le SPA8800 : −3 vers la ligne, 0 vers la maison |
+| Zabbix ou AirPlay injoignable | L’adresse de docker-host a pu changer (DHCP) |
+
+## Fichiers et services
+
+| Machine | Emplacement | Contenu |
+| --- | --- | --- |
+| FreePBX | /etc/asterisk/extensions\_custom.conf | Menu privé, radios, AirPlay, filtre des contacts, codes 70x et 88x |
+| FreePBX | /etc/asterisk/musiconhold\_custom.conf | Flux des radios et de l’AirPlay |
+| FreePBX | /etc/asterisk/confbridge\_custom.conf | Réglage de la voix pendant les annonces |
+| FreePBX | /tftpboot | Un fichier .cfg par Mitel, nommé par adresse MAC |
+| FreePBX | /var/lib/asterisk/sounds/custom et fr/custom | Messages vocaux des menus (voix Piper) |
+| FreePBX | /var/lib/asterisk/agi-bin/meteo.py | Bulletin météo |
+| FreePBX | /usr/local/bin | radio-hd, airplay-appel, repondeur-discord, asterisk-etat |
+| FreePBX | /root/Mitel\_Control | Copie du dépôt, pour les mises à jour |
+| docker-host | /root/airplay | Récepteur AirPlay et relais (port 8069, réservé au FreePBX) |
+| docker-host | /root/supervision | Zabbix |
+| GitHub | Ce dépôt | Application web, module FreePBX, AirPlay, supervision, reconnaissance vocale et documentation |
+
+Services du FreePBX : `freepbx`, `tftpd-hpa`, `airplay-appel`, `repondeur-discord.path`, `zabbix-agent`.
+
+Les sauvegardes faites avant chaque modification sont dans /root/backup-\* sur le FreePBX. Elles sont sur la même machine : elles ne protègent pas d’une panne de disque.
+
+## À faire
+
+**Urgences : garder un portable à portée.** Composer 15 ou 17 fait sonner un Mitel, pas le SAMU ni la police. Le 9 suivi du 112 devrait sortir par la ligne fixe, mais cela n’a jamais été testé.
+
+- [ ] Créer une sauvegarde automatique du FreePBX sur une autre machine
+- [ ] Réserver les adresses DHCP de docker-host, du W70B et du 6863i
+- [ ] Activer l’interphone automatique sur le combiné DECT et l’essayer avec \*102
+
+Limites connues :
+
+- La voix d’un portable qui passe par la ligne fixe reste moyenne pendant les annonces.
+- Le FreePBX ne peut pas envoyer d’e-mail (port 25 bloqué) : les notifications passent par Discord.

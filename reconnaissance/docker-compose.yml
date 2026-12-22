@@ -1,0 +1,27 @@
+# Reconnaissance vocale pour le FreePBX (extension *885). Tout reste sur le réseau local.
+#
+# Changer de machine :
+#   1. copier ce dossier sur la nouvelle machine, puis : docker compose up -d --build
+#   2. sur le FreePBX, mettre la nouvelle adresse dans /etc/fets-reconnaissance.conf
+#   3. sur l'ancienne machine : docker compose down
+# Le modèle est téléchargé tout seul au premier démarrage.
+name: reconnaissance
+
+services:
+  reconnaissance:
+    build: .
+    image: fets-reconnaissance
+    restart: unless-stopped
+    network_mode: host
+    mem_limit: 2g
+    cpus: 4
+    environment:
+      MODELE: ${MODELE:-small}      # base : plus léger, moins précis (machine avec peu de mémoire)
+      CLIENTS: ${CLIENTS:-10.19.13.1}
+      PORT: ${PORT:-8071}
+      MOTS: ${MOTS:-radio 1Power, radio Nostalgie, radio Klassiks, AirPlay, météo, appelle le 6920, 6867, 6863, Sangoma, DECT}
+    volumes:
+      - modele:/modele
+
+volumes:
+  modele:

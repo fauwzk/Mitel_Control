@@ -1,0 +1,48 @@
+# Supervision (Zabbix 7.0 LTS) de FreePBX, du SPA8800, du switch et des téléphones.
+name: supervision
+
+x-db: &db
+  POSTGRES_USER: zabbix
+  POSTGRES_PASSWORD: ${DB_PASSWORD:?Définir DB_PASSWORD dans .env}
+  POSTGRES_DB: zabbix
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment: *db
+    volumes:
+      - zabbix-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U zabbix -d zabbix"]
+      interval: 10s
+      retries: 10
+
+  server:
+    image: zabbix/zabbix-server-pgsql:alpine-7.0-latest
+    restart: unless-stopped
+    environment:
+      <<: *db
+      DB_SERVER_HOST: db
+      ZBX_STARTPINGERS: 2
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    image: zabbix/zabbix-web-nginx-pgsql:alpine-7.0-latest
+    restart: unless-stopped
+    environment:
+      <<: *db
+      DB_SERVER_HOST: db
+      ZBX_SERVER_HOST: server
+      ZBX_SERVER_NAME: HomeLab
+      PHP_TZ: Europe/Paris
+    ports:
+      - "${WEB_PORT:-8068}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  zabbix-db:

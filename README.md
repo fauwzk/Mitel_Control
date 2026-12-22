@@ -74,6 +74,14 @@ La même commande sert sur l'hôte Docker et sur le FreePBX, depuis le dossier d
 Elle récupère la dernière version, puis reconstruit le conteneur ou installe le module selon la machine. Sur le FreePBX,
 rien n'est installé si `tests/compat.php` détecte une différence avec la version Docker.
 
+## Téléphonie (FETS)
+
+[docs/telephonie.md](docs/telephonie.md) décrit l'installation complète. Les services associés ont chacun leur dossier :
+
+- `airplay/` : récepteur AirPlay écouté depuis les téléphones (`*884`) ;
+- `reconnaissance/` : commandes vocales (`*885`) ;
+- `supervision/` : Zabbix et relevé d'état d'Asterisk.
+
 ## Développement
 
 Les deux versions partagent les schémas (`phone_schemas.py`) et l'interface (`static/app.js`). Après les avoir modifiés :

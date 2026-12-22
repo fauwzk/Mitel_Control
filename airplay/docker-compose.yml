@@ -1,0 +1,28 @@
+# Récepteur AirPlay écouté par les téléphones (extension *884 du FreePBX).
+name: airplay
+
+services:
+  recepteur:
+    image: mikebrady/shairport-sync:4.3.7-classic   # 5.9 plante sur certains envois
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - ./shairport-sync.conf:/etc/shairport-sync.conf:ro
+      - flux:/flux
+    depends_on:
+      - relais
+
+  relais:
+    image: python:3.12-alpine
+    restart: unless-stopped
+    network_mode: host
+    command: ["python", "-I", "-u", "/app/relais.py"]
+    environment:
+      CLIENTS: ${CLIENTS:-10.19.13.1}
+    volumes:
+      - ./relais.py:/app/relais.py:ro
+      - ./attente.wav:/app/attente.wav:ro
+      - flux:/flux
+
+volumes:
+  flux:

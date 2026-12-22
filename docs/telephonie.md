@@ -89,7 +89,7 @@ Tous les codes marchent depuis un poste de la maison. Le menu privé de la ligne
 | --- | --- | --- |
 | \*102 | Annonce sur tous les téléphones ; Mitel : décrochage automatique | Oui |
 | \*271 | Mode nuit : activer ou couper | Oui |
-| \*60 | Horloge parlante | Oui |
+| \*60 | Horloge parlante : heure, date, puis trois tops (0 pour quitter) | Oui |
 | \*701 | Allumer le PC | Oui |
 | \*702 | Météo | Oui |
 | \*880 | Menu des radios | Oui |
@@ -292,7 +292,7 @@ cd /root/supervision && docker compose restart
 | FreePBX | /etc/asterisk/confbridge\_custom.conf | Réglage de la voix pendant les annonces |
 | FreePBX | /tftpboot | Un fichier .cfg par Mitel, nommé par adresse MAC |
 | FreePBX | /var/lib/asterisk/sounds/custom et fr/custom | Messages vocaux des menus (voix Piper) |
-| FreePBX | /var/lib/asterisk/agi-bin/meteo.py | Bulletin météo |
+| FreePBX | /var/lib/asterisk/agi-bin | horloge.py, meteo.py et reconnaissance.py |
 | FreePBX | /usr/local/bin | radio-hd, airplay-appel, repondeur-discord, asterisk-etat |
 | FreePBX | /root/Mitel\_Control | Copie du dépôt, pour les mises à jour |
 | fets-host | /root/airplay | Récepteur AirPlay et relais (port 8069, réservé au FreePBX) |

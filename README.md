@@ -38,3 +38,43 @@ Le bouton « Reboot » essaie successivement :
 2. la commande XML `Command: Reset` : le téléphone ne l'exécute que si l'IP du serveur figure dans `xml application post list` (onglet Global → *XML & action URIs*).
 
 Chaque méthode est tentée en HTTP puis en HTTPS, et le redémarrage n'est annoncé que si le poste passe réellement hors ligne. En cas d'échec, le message indique ce que chaque tentative a renvoyé.
+
+## Module FreePBX 17
+
+`freepbx/mitelconfig` est une version native (PHP) de l'application, intégrée à FreePBX (menu Connectivity). Elle n'utilise
+ni Docker ni SFTP : les fichiers de `/tftpboot` sont lus et écrits directement, l'adresse du PBX est détectée, et une ligne
+peut être remplie depuis une extension.
+
+Première installation, en root sur le FreePBX :
+
+```bash
+git clone https://github.com/fauwzk/Mitel_Control.git /root/Mitel_Control
+/root/Mitel_Control/update.sh
+```
+
+- Le module n'est pas signé : FreePBX affiche un avertissement de sécurité.
+- Avant chaque remplacement, l'ancien `.cfg` est conservé en `.cfg.bak`.
+- Désinstallation : `fwconsole ma uninstall mitelconfig` (supprime aussi l'inventaire du module).
+
+## Mise à jour
+
+La même commande sert sur l'hôte Docker et sur le FreePBX, depuis le dossier du dépôt :
+
+```bash
+./update.sh
+```
+
+Elle récupère la dernière version, puis reconstruit le conteneur ou installe le module selon la machine. Sur le FreePBX,
+rien n'est installé si `tests/compat.php` détecte une différence avec la version Docker.
+
+## Développement
+
+Les deux versions partagent les schémas (`phone_schemas.py`) et l'interface (`static/app.js`). Après les avoir modifiés :
+
+```bash
+python freepbx/build.py    # recopie schémas et interface dans le module
+python tests/compat.py     # même jeu de tests que tests/compat.php
+```
+
+Une règle de lecture ou d'écriture des `.cfg` se modifie dans `mitel_core.py` et dans `freepbx/mitelconfig/lib/MitelCore.php`,
+avec un cas dans `tests/compat.json`. Augmenter la version dans `freepbx/mitelconfig/module.xml`.

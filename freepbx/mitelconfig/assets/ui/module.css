@@ -1,0 +1,89 @@
+/* Compléments au thème de FreePBX, limités à la page du module */
+#mitelconfig-app [hidden] { display: none !important; }
+#mitelconfig-app .mc-box { padding: 12px; margin-bottom: 15px; }
+#mitelconfig-app label { margin: 0; }
+#mitelconfig-app .form-control { height: 34px; padding: 4px 8px; font-size: 14px; }
+#mitelconfig-app input[type="search"] { height: 34px !important; margin: 0; }
+#mitelconfig-app summary .badge { margin-left: 6px; }
+#mitelconfig-app .hint { color: gray; margin: 0 0 8px; }
+#mitelconfig-app .hint:empty, #mitelconfig-app .badge:empty { display: none; }
+#mitelconfig-app .badge { background: #1b76b6; color: #fff; }
+
+#mitelconfig-app .mc-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+#mitelconfig-app .mc-toolbar > .form-control { width: auto; min-width: 170px; max-width: 100%; }
+#mitelconfig-app .mc-toolbar > label:not(.btn) { font-weight: bold; }
+#mitelconfig-app .mc-spacer { flex: 1; }
+#mitelconfig-app .mc-form { display: grid; gap: 4px; margin-bottom: 10px; }
+#mitelconfig-app .mc-form label { font-weight: bold; margin-top: 4px; }
+#mitelconfig-app .mc-inline { display: flex; gap: 6px; }
+#mitelconfig-app .mc-inline .form-control { flex: 1; min-width: 0; }
+#mitelconfig-app .mc-inline .btn { white-space: nowrap; }
+
+#mitelconfig-app .nav-tabs a { cursor: pointer; }
+#mitelconfig-app .tab-panel { padding: 8px 4px; }
+
+/* Sections repliables et champs, disposés comme les formulaires de FreePBX */
+#mitelconfig-app details.section { margin-bottom: 10px; }
+#mitelconfig-app details.section > summary { cursor: pointer; padding: 4px; font-size: 16px; font-weight: bold; color: gray; }
+#mitelconfig-app .field.element-container {
+	display: grid;
+	grid-template-columns: minmax(160px, 1fr) 2fr;
+	gap: 0 12px;
+	align-items: center;
+	margin: 0;
+	padding: 6px 10px;
+}
+#mitelconfig-app .field > span { grid-area: 1 / 1; font-weight: bold; }
+#mitelconfig-app .field > small { grid-area: 2 / 1; color: gray; overflow-wrap: anywhere; }
+#mitelconfig-app .field > .form-control { grid-area: 1 / 2 / span 2; }
+#mitelconfig-app .field > em { grid-area: 3 / 2; color: gray; font-size: 12px; font-style: normal; }
+
+#mitelconfig-app .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }
+#mitelconfig-app .chips .active { background: #d7ebf9; border-color: #1b76b6; color: #1b76b6; }
+#mitelconfig-app .chips .has-data { font-weight: bold; }
+#mitelconfig-app .chips .has-data::after { content: " \2713"; }
+#mitelconfig-app .chips [data-count]:not([data-count=""])::after { content: " (" attr(data-count) ")"; }
+
+#mitelconfig-app .keys-table td { padding: 3px 5px; vertical-align: middle; white-space: nowrap; }
+#mitelconfig-app .keys-table thead td { font-weight: bold; }
+#mitelconfig-app .keys-table tr.configured td:first-child { font-weight: bold; color: #1b76b6; }
+#mitelconfig-app .keys-table .col-type, #mitelconfig-app .keys-table .col-label { min-width: 130px; }
+#mitelconfig-app .keys-table .col-value { min-width: 160px; }
+#mitelconfig-app .keys-table .col-line, #mitelconfig-app .keys-table .col-locked { min-width: 75px; }
+#mitelconfig-app .keys-table .col-states { min-width: 200px; }
+
+#mitelconfig-app #raw-editor { height: 420px; font-family: monospace; }
+#mitelconfig-app .listbox {
+	list-style: none;
+	margin: 0 0 10px;
+	padding: 0;
+	max-height: 260px;
+	overflow: auto;
+	border: 1px solid rgba(171, 213, 242, .9);
+	border-radius: 5px;
+}
+#mitelconfig-app .listbox li { padding: 7px 10px; cursor: pointer; overflow-wrap: anywhere; }
+#mitelconfig-app .listbox li:nth-child(even) { background: #f4f9fd; }
+#mitelconfig-app .listbox li:hover { background: #edf6fc; }
+#mitelconfig-app .listbox li.selected { background: #1b76b6; color: #fff; }
+#mitelconfig-app .listbox li.placeholder { color: gray; cursor: default; background: none; }
+
+#mitelconfig-app .statusbar {
+	position: sticky;
+	bottom: 0;
+	z-index: 5;
+	margin: 0 0 10px;
+	padding: 8px 12px;
+	border: 1px solid rgba(171, 213, 242, .9);
+	border-radius: 5px;
+	background: #edf6fc;
+	color: #333;
+	overflow-wrap: anywhere;
+}
+#mitelconfig-app .statusbar.ok { background: #dff0d8; border-color: #b9dcaa; color: #2b542c; }
+#mitelconfig-app .statusbar.error { background: #f2dede; border-color: #dfb5b5; color: #8a2f2d; }
+
+@media (max-width: 600px) {
+	#mitelconfig-app .field.element-container { grid-template-columns: minmax(0, 1fr); }
+	#mitelconfig-app .field > * { grid-area: auto !important; }
+}

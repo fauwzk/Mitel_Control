@@ -1,0 +1,3938 @@
+{
+ "model": "generic",
+ "description": "Global settings shared by all models",
+ "settings": [
+  {
+   "key": "dhcp",
+   "label": "DHCP",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Disabled"
+    },
+    {
+     "value": "1",
+     "label": "1 — Enabled"
+    }
+   ],
+   "default": "1",
+   "section": "Network"
+  },
+  {
+   "key": "ip",
+   "label": "Static IP address",
+   "type": "string",
+   "help": "Used when DHCP is disabled",
+   "section": "Network"
+  },
+  {
+   "key": "subnet mask",
+   "label": "Subnet mask",
+   "type": "string",
+   "section": "Network"
+  },
+  {
+   "key": "default gateway",
+   "label": "Default gateway",
+   "type": "string",
+   "section": "Network"
+  },
+  {
+   "key": "dns1",
+   "label": "Primary DNS",
+   "type": "string",
+   "section": "Network"
+  },
+  {
+   "key": "dns2",
+   "label": "Secondary DNS",
+   "type": "string",
+   "section": "Network"
+  },
+  {
+   "key": "ethernet port 0",
+   "label": "LAN port speed/duplex",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Auto negotiate"
+    },
+    {
+     "value": "1",
+     "label": "1 — Full 10Mbps"
+    },
+    {
+     "value": "2",
+     "label": "2 — Full 100Mbps"
+    },
+    {
+     "value": "3",
+     "label": "3 — Full 1000Mbps"
+    },
+    {
+     "value": "4",
+     "label": "4 — Half 10Mbps"
+    },
+    {
+     "value": "5",
+     "label": "5 — Half 100Mbps"
+    },
+    {
+     "value": "6",
+     "label": "6 — Half 1000Mbps"
+    }
+   ],
+   "default": "0",
+   "section": "Network"
+  },
+  {
+   "key": "ethernet port 1",
+   "label": "PC port speed/duplex",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Auto negotiate"
+    },
+    {
+     "value": "1",
+     "label": "1 — Full 10Mbps"
+    },
+    {
+     "value": "2",
+     "label": "2 — Full 100Mbps"
+    },
+    {
+     "value": "3",
+     "label": "3 — Full 1000Mbps"
+    },
+    {
+     "value": "4",
+     "label": "4 — Half 10Mbps"
+    },
+    {
+     "value": "5",
+     "label": "5 — Half 100Mbps"
+    },
+    {
+     "value": "6",
+     "label": "6 — Half 1000Mbps"
+    }
+   ],
+   "default": "0",
+   "section": "Network"
+  },
+  {
+   "key": "pc port passthru enabled",
+   "label": "PC port passthrough",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Disabled"
+    },
+    {
+     "value": "1",
+     "label": "1 — Enabled"
+    }
+   ],
+   "default": "1",
+   "section": "Network"
+  },
+  {
+   "key": "lldp",
+   "label": "LLDP-MED",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Disabled"
+    },
+    {
+     "value": "1",
+     "label": "1 — Enabled"
+    }
+   ],
+   "default": "1",
+   "section": "Network"
+  },
+  {
+   "key": "lldp interval",
+   "label": "LLDP interval (seconds, 0 = off)",
+   "type": "string",
+   "default": "30",
+   "section": "Network"
+  },
+  {
+   "key": "use lldp elin",
+   "label": "Use LLDP ELIN as emergency caller ID",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Disabled"
+    },
+    {
+     "value": "1",
+     "label": "1 — Enabled"
+    },
+    {
+     "value": "2",
+     "label": "2 — Enabled + elin= in From header"
+    }
+   ],
+   "default": "1",
+   "section": "Network"
+  },
+  {
+   "key": "tagging enabled",
+   "label": "VLAN tagging",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Disabled"
+    },
+    {
+     "value": "1",
+     "label": "1 — Enabled"
+    }
+   ],
+   "default": "0",
+   "help": "The phone reboots when this changes",
+   "section": "VLAN & QoS"
+  },
+  {
+   "key": "vlan id",
+   "label": "VLAN ID (LAN port)",
+   "type": "string",
+   "help": "1-4094, 4095 = untagged",
+   "section": "VLAN & QoS"
+  },
+  {
+   "key": "priority non-ip",
+   "label": "VLAN priority for non-IP packets",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0"
+    },
+    {
+     "value": "1",
+     "label": "1"
+    },
+    {
+     "value": "2",
+     "label": "2"
+    },
+    {
+     "value": "3",
+     "label": "3"
+    },
+    {
+     "value": "4",
+     "label": "4"
+    },
+    {
+     "value": "5",
+     "label": "5"
+    },
+    {
+     "value": "6",
+     "label": "6"
+    },
+    {
+     "value": "7",
+     "label": "7"
+    }
+   ],
+   "default": "5",
+   "section": "VLAN & QoS"
+  },
+  {
+   "key": "vlan id port 1",
+   "label": "VLAN ID (PC port)",
+   "type": "string",
+   "help": "1-4094, 4095 = untagged",
+   "section": "VLAN & QoS"
+  },
+  {
+   "key": "qos eth port 1 priority",
+   "label": "VLAN priority for PC port",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0"
+    },
+    {
+     "value": "1",
+     "label": "1"
+    },
+    {
+     "value": "2",
+     "label": "2"
+    },
+    {
+     "value": "3",
+     "label": "3"
+    },
+    {
+     "value": "4",
+     "label": "4"
+    },
+    {
+     "value": "5",
+     "label": "5"
+    },
+    {
+     "value": "6",
+     "label": "6"
+    },
+    {
+     "value": "7",
+     "label": "7"
+    }
+   ],
+   "default": "0",
+   "section": "VLAN & QoS"
+  },
+  {
+   "key": "tos sip",
+   "label": "DSCP for SIP",
+   "type": "string",
+   "default": "26",
+   "help": "0-63",
+   "section": "VLAN & QoS"
+  },
+  {
+   "key": "tos rtp",
+   "label": "DSCP for RTP",
+   "type": "string",
+   "default": "46",
+   "help": "0-63",
+   "section": "VLAN & QoS"
+  },
+  {
+   "key": "tos rtcp",
+   "label": "DSCP for RTCP",
+   "type": "string",
+   "default": "46",
+   "help": "0-63",
+   "section": "VLAN & QoS"
+  },
+  {
+   "key": "eap type",
+   "label": "EAP authentication",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Disabled"
+    },
+    {
+     "value": "1",
+     "label": "1 — MD5"
+    },
+    {
+     "value": "2",
+     "label": "2 — TLS"
+    }
+   ],
+   "default": "0",
+   "section": "802.1x"
+  },
+  {
+   "key": "identity",
+   "label": "802.1x identity",
+   "type": "string",
+   "section": "802.1x"
+  },
+  {
+   "key": "md5 password",
+   "label": "802.1x MD5 password",
+   "type": "password",
+   "section": "802.1x"
+  },
+  {
+   "key": "download protocol",
+   "label": "Download protocol",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "TFTP",
+     "label": "TFTP"
+    },
+    {
+     "value": "FTP",
+     "label": "FTP"
+    },
+    {
+     "value": "HTTP",
+     "label": "HTTP"
+    },
+    {
+     "value": "HTTPS",
+     "label": "HTTPS"
+    }
+   ],
+   "default": "TFTP",
+   "section": "Configuration server"
+  },
+  {
+   "key": "tftp server",
+   "label": "TFTP server",
+   "type": "string",
+   "section": "Configuration server"
+  },
+  {
+   "key": "tftp path",
+   "label": "TFTP path",
+   "type": "string",
+   "section": "Configuration server"
+  },
+  {
+   "key": "alternate tftp server",
+   "label": "Alternate TFTP server",
+   "type": "string",
+   "section": "Configuration server"
+  },
+  {
+   "key": "alternate tftp path",
+   "label": "Alternate TFTP path",
+   "type": "string",
+   "section": "Configuration server"
+  },
+  {
+   "key": "use alternate tftp",
+   "label": "Use alternate TFTP server",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Disabled"
+    },
+    {
+     "value": "1",
+     "label": "1 — Enabled"
+    }
+   ],
+   "default": "0",
+   "section": "Configuration server"
+  },
+  {
+   "key": "ftp server",
+   "label": "FTP server",
+   "type": "string",
+   "section": "Configuration server"
+  },
+  {
+   "key": "ftp path",
+   "label": "FTP path",
+   "type": "string",
+   "section": "Configuration server"
+  },
+  {
+   "key": "ftp username",
+   "label": "FTP username",
+   "type": "string",
+   "section": "Configuration server"
+  },
+  {
+   "key": "ftp password",
+   "label": "FTP password",
+   "type": "password",
+   "section": "Configuration server"
+  },
+  {
+   "key": "http server",
+   "label": "HTTP server",
+   "type": "string",
+   "section": "Configuration server"
+  },
+  {
+   "key": "http path",
+   "label": "HTTP path",
+   "type": "string",
+   "section": "Configuration server"
+  },
+  {
+   "key": "http port",
+   "label": "HTTP port",
+   "type": "string",
+   "default": "80",
+   "section": "Configuration server"
+  },
+  {
+   "key": "https server",
+   "label": "HTTPS server",
+   "type": "string",
+   "section": "Configuration server"
+  },
+  {
+   "key": "https path",
+   "label": "HTTPS path",
+   "type": "string",
+   "section": "Configuration server"
+  },
+  {
+   "key": "https port",
+   "label": "HTTPS port",
+   "type": "string",
+   "default": "443",
+   "section": "Configuration server"
+  },
+  {
+   "key": "firmware server",
+   "label": "Firmware server",
+   "type": "string",
+   "help": "e.g. http://10.0.0.1/firmware",
+   "section": "Configuration server"
+  },
+  {
+   "key": "auto resync mode",
+   "label": "Auto resync",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — None"
+    },
+    {
+     "value": "1",
+     "label": "1 — Configuration files"
+    },
+    {
+     "value": "2",
+     "label": "2 — Firmware"
+    },
+    {
+     "value": "3",
+     "label": "3 — Both"
+    }
+   ],
+   "default": "0",
+   "section": "Configuration server"
+  },
+  {
+   "key": "auto resync time",
+   "label": "Auto resync time (HH:MM)",
+   "type": "string",
+   "default": "00:00",
+   "section": "Configuration server"
+  },
+  {
+   "key": "auto resync max delay",
+   "label": "Auto resync max delay (minutes)",
+   "type": "string",
+   "default": "15",
+   "help": "0-1439",
+   "section": "Configuration server"
+  },
+  {
+   "key": "auto resync days",
+   "label": "Days between resyncs",
+   "type": "string",
+   "default": "0",
+   "help": "0-364",
+   "section": "Configuration server"
+  },
+  {
+   "key": "admin password",
+   "label": "Admin password",
+   "type": "password",
+   "default": "22222",
+   "help": "Up to 15 alphanumeric characters",
+   "section": "Passwords & web interface"
+  },
+  {
+   "key": "user password",
+   "label": "User password",
+   "type": "password",
+   "section": "Passwords & web interface"
+  },
+  {
+   "key": "options password enabled",
+   "label": "Require password for Options menu",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Disabled"
+    },
+    {
+     "value": "1",
+     "label": "1 — Enabled"
+    }
+   ],
+   "default": "0",
+   "section": "Passwords & web interface"
+  },
+  {
+   "key": "web interface enabled",
+   "label": "Web interface",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Disabled"
+    },
+    {
+     "value": "1",
+     "label": "1 — Admin and user"
+    },
+    {
+     "value": "2",
+     "label": "2 — Admin only"
+    }
+   ],
+   "default": "1",
+   "section": "Passwords & web interface"
+  },
+  {
+   "key": "phone lock",
+   "label": "Allow phone lock",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Disabled"
+    },
+    {
+     "value": "1",
+     "label": "1 — Enabled"
+    }
+   ],
+   "help": "Enables/disables the phone lock feature",
+   "section": "Passwords & web interface"
+  },
+  {
+   "key": "speeddial edit",
+   "label": "Allow users to add/edit speeddial keys",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Disabled"
+    },
+    {
+     "value": "1",
+     "label": "1 — Enabled"
+    }
+   ],
+   "default": "1",
+   "section": "Passwords & web interface"
+  },
+  {
+   "key": "time server disabled",
+   "label": "Time server",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Use time servers"
+    },
+    {
+     "value": "1",
+     "label": "1 — Disabled"
+    }
+   ],
+   "default": "0",
+   "section": "Time & date"
+  },
+  {
+   "key": "time server1",
+   "label": "Time server 1",
+   "type": "string",
+   "suggestions": [
+    "fr.pool.ntp.org",
+    "pool.ntp.org"
+   ],
+   "section": "Time & date"
+  },
+  {
+   "key": "time server2",
+   "label": "Time server 2",
+   "type": "string",
+   "section": "Time & date"
+  },
+  {
+   "key": "time server3",
+   "label": "Time server 3",
+   "type": "string",
+   "section": "Time & date"
+  },
+  {
+   "key": "time zone name",
+   "label": "Time zone",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "AD-Andorra",
+     "label": "AD-Andorra — CET"
+    },
+    {
+     "value": "AE-Dubai",
+     "label": "AE-Dubai — GST"
+    },
+    {
+     "value": "AG-Antigua",
+     "label": "AG-Antigua — AST"
+    },
+    {
+     "value": "AI-Anguilla",
+     "label": "AI-Anguilla — AST"
+    },
+    {
+     "value": "AL-Tirane",
+     "label": "AL-Tirane — CET"
+    },
+    {
+     "value": "AN-Curacao",
+     "label": "AN-Curacao — AST"
+    },
+    {
+     "value": "AR-Buenos Aires",
+     "label": "AR-Buenos Aires — ART"
+    },
+    {
+     "value": "AS-Pago Pago",
+     "label": "AS-Pago Pago — BST"
+    },
+    {
+     "value": "AT-Vienna",
+     "label": "AT-Vienna — CET"
+    },
+    {
+     "value": "AU-Lord Howe",
+     "label": "AU-Lord Howe — LHS"
+    },
+    {
+     "value": "AU-Tasmania",
+     "label": "AU-Tasmania — EST"
+    },
+    {
+     "value": "AU-Melbourne",
+     "label": "AU-Melbourne — EST"
+    },
+    {
+     "value": "AU-Sydney",
+     "label": "AU-Sydney — EST"
+    },
+    {
+     "value": "AU-Broken Hill",
+     "label": "AU-Broken Hill — CST"
+    },
+    {
+     "value": "AU-Brisbane",
+     "label": "AU-Brisbane — EST"
+    },
+    {
+     "value": "AU-Lindeman",
+     "label": "AU-Lindeman — EST"
+    },
+    {
+     "value": "AU-Adelaide",
+     "label": "AU-Adelaide — CST"
+    },
+    {
+     "value": "AU-Darwin",
+     "label": "AU-Darwin — CST"
+    },
+    {
+     "value": "AU-Perth",
+     "label": "AU-Perth — WST"
+    },
+    {
+     "value": "AW-Aruba",
+     "label": "AW-Aruba — AST"
+    },
+    {
+     "value": "AZ-Baku",
+     "label": "AZ-Baku — AZT"
+    },
+    {
+     "value": "BA-Sarajevo",
+     "label": "BA-Sarajevo — EET"
+    },
+    {
+     "value": "BB-Barbados",
+     "label": "BB-Barbados — AST"
+    },
+    {
+     "value": "BE-Brussels",
+     "label": "BE-Brussels — CET"
+    },
+    {
+     "value": "BG-Sofia",
+     "label": "BG-Sofia — EET"
+    },
+    {
+     "value": "BM-Bermuda",
+     "label": "BM-Bermuda — AST"
+    },
+    {
+     "value": "BO-La Paz",
+     "label": "BO-La Paz — BOT"
+    },
+    {
+     "value": "BR-Noronha",
+     "label": "BR-Noronha — FNT"
+    },
+    {
+     "value": "BR-Belem",
+     "label": "BR-Belem — BRT"
+    },
+    {
+     "value": "BR-Fortaleza",
+     "label": "BR-Fortaleza — BRT"
+    },
+    {
+     "value": "BR-Recife",
+     "label": "BR-Recife — BRT"
+    },
+    {
+     "value": "BR-Araguaina",
+     "label": "BR-Araguaina — BRS"
+    },
+    {
+     "value": "BR-Maceio",
+     "label": "BR-Maceio — BRT"
+    },
+    {
+     "value": "BR-Sao Paulo",
+     "label": "BR-Sao Paulo — BRS"
+    },
+    {
+     "value": "BR-Cuiaba",
+     "label": "BR-Cuiaba — AMS"
+    },
+    {
+     "value": "BR-Porto Velho",
+     "label": "BR-Porto Velho — AMT"
+    },
+    {
+     "value": "BR-Boa Vista",
+     "label": "BR-Boa Vista — AMT"
+    },
+    {
+     "value": "BR-Manaus",
+     "label": "BR-Manaus — AMT"
+    },
+    {
+     "value": "BR-Eirunepe",
+     "label": "BR-Eirunepe — ACT"
+    },
+    {
+     "value": "BR-Rio Branco",
+     "label": "BR-Rio Branco — ACT"
+    },
+    {
+     "value": "BS-Nassau",
+     "label": "BS-Nassau — EST"
+    },
+    {
+     "value": "BY-Minsk",
+     "label": "BY-Minsk — EET"
+    },
+    {
+     "value": "BZ-Belize",
+     "label": "BZ-Belize — CST"
+    },
+    {
+     "value": "CA-Newfoundland",
+     "label": "CA-Newfoundland — NST"
+    },
+    {
+     "value": "CA-Atlantic",
+     "label": "CA-Atlantic — AST"
+    },
+    {
+     "value": "CA-Eastern",
+     "label": "CA-Eastern — EST"
+    },
+    {
+     "value": "CA-Saskatchewan",
+     "label": "CA-Saskatchewan — EST"
+    },
+    {
+     "value": "CA-Central",
+     "label": "CA-Central — CST"
+    },
+    {
+     "value": "CA-Mountain",
+     "label": "CA-Mountain — MST"
+    },
+    {
+     "value": "CA-Pacific",
+     "label": "CA-Pacific — PST"
+    },
+    {
+     "value": "CA-Yukon",
+     "label": "CA-Yukon — PST"
+    },
+    {
+     "value": "CH-Zurich",
+     "label": "CH-Zurich — CET"
+    },
+    {
+     "value": "CK-Rarotonga",
+     "label": "CK-Rarotonga — CKS"
+    },
+    {
+     "value": "CL-Santiago",
+     "label": "CL-Santiago — CLS"
+    },
+    {
+     "value": "CL-Easter",
+     "label": "CL-Easter — EAS"
+    },
+    {
+     "value": "CN-Beijing",
+     "label": "CN-Beijing — CST"
+    },
+    {
+     "value": "CO-Bogota",
+     "label": "CO-Bogota — COS"
+    },
+    {
+     "value": "CR-Costa Rica",
+     "label": "CR-Costa Rica — CST"
+    },
+    {
+     "value": "CU-Havana",
+     "label": "CU-Havana — CST"
+    },
+    {
+     "value": "CY-Nicosia",
+     "label": "CY-Nicosia — EES"
+    },
+    {
+     "value": "CZ-Prague",
+     "label": "CZ-Prague — CET"
+    },
+    {
+     "value": "DE-Berlin",
+     "label": "DE-Berlin — CET"
+    },
+    {
+     "value": "DK-Copenhagen",
+     "label": "DK-Copenhagen — CET"
+    },
+    {
+     "value": "DM-Dominica",
+     "label": "DM-Dominica — AST"
+    },
+    {
+     "value": "DO-Santo Domingo",
+     "label": "DO-Santo Domingo — AST"
+    },
+    {
+     "value": "EE-Tallinn",
+     "label": "EE-Tallinn — EET"
+    },
+    {
+     "value": "ES-Madrid",
+     "label": "ES-Madrid — CET"
+    },
+    {
+     "value": "ES-Canary",
+     "label": "ES-Canary — WET"
+    },
+    {
+     "value": "FI-Helsinki",
+     "label": "FI-Helsinki — EET"
+    },
+    {
+     "value": "FJ-Fiji",
+     "label": "FJ-Fiji — NZT"
+    },
+    {
+     "value": "FK-Stanley",
+     "label": "FK-Stanley — FKS"
+    },
+    {
+     "value": "FO-Faeroe",
+     "label": "FO-Faeroe — WET"
+    },
+    {
+     "value": "FR-Paris",
+     "label": "FR-Paris — CET"
+    },
+    {
+     "value": "GB-London",
+     "label": "GB-London — GMT"
+    },
+    {
+     "value": "GB-Belfast",
+     "label": "GB-Belfast — GMT"
+    },
+    {
+     "value": "GD-Grenada",
+     "label": "GD-Grenada — AST"
+    },
+    {
+     "value": "GE-Tbilisi",
+     "label": "GE-Tbilisi — GET"
+    },
+    {
+     "value": "GF-Cayenne",
+     "label": "GF-Cayenne — GFT"
+    },
+    {
+     "value": "GI-Gibraltar",
+     "label": "GI-Gibraltar — CET"
+    },
+    {
+     "value": "GP-Guadeloupe",
+     "label": "GP-Guadeloupe — AST"
+    },
+    {
+     "value": "GR-Athens",
+     "label": "GR-Athens — EET"
+    },
+    {
+     "value": "GS-South Georgia",
+     "label": "GS-South Georgia — GST"
+    },
+    {
+     "value": "GT-Guatemala",
+     "label": "GT-Guatemala — CST"
+    },
+    {
+     "value": "GU-Guam",
+     "label": "GU-Guam — CST"
+    },
+    {
+     "value": "GY-Guyana",
+     "label": "GY-Guyana — GYT"
+    },
+    {
+     "value": "HK-Hong Kong",
+     "label": "HK-Hong Kong — HKS"
+    },
+    {
+     "value": "HN-Tegucigalpa",
+     "label": "HN-Tegucigalpa — CST"
+    },
+    {
+     "value": "HR-Zagreb",
+     "label": "HR-Zagreb — CET"
+    },
+    {
+     "value": "HT-Port-au-Prince",
+     "label": "HT-Port-au-Prince — EST"
+    },
+    {
+     "value": "HU-Budapest",
+     "label": "HU-Budapest — CET"
+    },
+    {
+     "value": "IE-Dublin",
+     "label": "IE-Dublin — GMT"
+    },
+    {
+     "value": "IS-Reykjavik",
+     "label": "IS-Reykjavik — GMT"
+    },
+    {
+     "value": "IT-Rome",
+     "label": "IT-Rome — CET"
+    },
+    {
+     "value": "JM-Jamaica",
+     "label": "JM-Jamaica — EST"
+    },
+    {
+     "value": "JP-Tokyo",
+     "label": "JP-Tokyo — JST"
+    },
+    {
+     "value": "KY-Cayman",
+     "label": "KY-Cayman — EST"
+    },
+    {
+     "value": "LC-St Lucia",
+     "label": "LC-St Lucia — AST"
+    },
+    {
+     "value": "LI-Vaduz",
+     "label": "LI-Vaduz — CET"
+    },
+    {
+     "value": "LT-Vilnius",
+     "label": "LT-Vilnius — EET"
+    },
+    {
+     "value": "LU-Luxembourg",
+     "label": "LU-Luxembourg — CET"
+    },
+    {
+     "value": "LV-Riga",
+     "label": "LV-Riga — EET"
+    },
+    {
+     "value": "MC-Monaco",
+     "label": "MC-Monaco — CET"
+    },
+    {
+     "value": "MD-Chisinau",
+     "label": "MD-Chisinau — EET"
+    },
+    {
+     "value": "MK-Skopje",
+     "label": "MK-Skopje — CET"
+    },
+    {
+     "value": "MQ-Martinique",
+     "label": "MQ-Martinique — AST"
+    },
+    {
+     "value": "MS-Montserrat",
+     "label": "MS-Montserrat — AST"
+    },
+    {
+     "value": "MT-Malta",
+     "label": "MT-Malta — CET"
+    },
+    {
+     "value": "MU-Mauritius",
+     "label": "MU-Mauritius — MUT"
+    },
+    {
+     "value": "MX-Mexico City",
+     "label": "MX-Mexico City — CST"
+    },
+    {
+     "value": "MX-Cancun",
+     "label": "MX-Cancun — CST"
+    },
+    {
+     "value": "MX-Merida",
+     "label": "MX-Merida — CST"
+    },
+    {
+     "value": "MX-Monterrey",
+     "label": "MX-Monterrey — CST"
+    },
+    {
+     "value": "MX-Mazatlan",
+     "label": "MX-Mazatlan — MST"
+    },
+    {
+     "value": "MX-Chihuahua",
+     "label": "MX-Chihuahua — MST"
+    },
+    {
+     "value": "MX-Hermosillo",
+     "label": "MX-Hermosillo — MST"
+    },
+    {
+     "value": "MX-Tijuana",
+     "label": "MX-Tijuana — PST"
+    },
+    {
+     "value": "NI-Managua",
+     "label": "NI-Managua — CST"
+    },
+    {
+     "value": "NL-Amsterdam",
+     "label": "NL-Amsterdam — CET"
+    },
+    {
+     "value": "NO-Oslo",
+     "label": "NO-Oslo — CET"
+    },
+    {
+     "value": "NR-Nauru",
+     "label": "NR-Nauru — NRT"
+    },
+    {
+     "value": "NU-Niue",
+     "label": "NU-Niue — NUT"
+    },
+    {
+     "value": "NZ-Auckland",
+     "label": "NZ-Auckland — NZS"
+    },
+    {
+     "value": "NZ-Chatham",
+     "label": "NZ-Chatham — CHA"
+    },
+    {
+     "value": "OM-Muscat",
+     "label": "OM-Muscat — GST"
+    },
+    {
+     "value": "PA-Panama",
+     "label": "PA-Panama — EST"
+    },
+    {
+     "value": "PE-Lima",
+     "label": "PE-Lima — PES"
+    },
+    {
+     "value": "PL-Warsaw",
+     "label": "PL-Warsaw — CET"
+    },
+    {
+     "value": "PR-Puerto Rico",
+     "label": "PR-Puerto Rico — AST"
+    },
+    {
+     "value": "PT-Lisbon",
+     "label": "PT-Lisbon — WET"
+    },
+    {
+     "value": "PT-Madeira",
+     "label": "PT-Madeira — WET"
+    },
+    {
+     "value": "PT-Azores",
+     "label": "PT-Azores — AZO"
+    },
+    {
+     "value": "PY-Asuncion",
+     "label": "PY-Asuncion — PYS"
+    },
+    {
+     "value": "RO-Bucharest",
+     "label": "RO-Bucharest — EET"
+    },
+    {
+     "value": "RU-Kaliningrad",
+     "label": "RU-Kaliningrad — EET"
+    },
+    {
+     "value": "RU-Moscow",
+     "label": "RU-Moscow — MSK"
+    },
+    {
+     "value": "RU-Samara",
+     "label": "RU-Samara — SAM"
+    },
+    {
+     "value": "RU-Yekaterinburg",
+     "label": "RU-Yekaterinburg — YEK"
+    },
+    {
+     "value": "RU-Omsk",
+     "label": "RU-Omsk — OMS"
+    },
+    {
+     "value": "RU-Novosibirsk",
+     "label": "RU-Novosibirsk — NOV"
+    },
+    {
+     "value": "RU-Krasnoyarsk",
+     "label": "RU-Krasnoyarsk — KRA"
+    },
+    {
+     "value": "RU-Irkutsk",
+     "label": "RU-Irkutsk — IRK"
+    },
+    {
+     "value": "RU-Yakutsk",
+     "label": "RU-Yakutsk — YAK"
+    },
+    {
+     "value": "RU-Vladivostok",
+     "label": "RU-Vladivostok — VLA"
+    },
+    {
+     "value": "RU-Sakhalin",
+     "label": "RU-Sakhalin — SAK"
+    },
+    {
+     "value": "RU-Magadan",
+     "label": "RU-Magadan — MAG"
+    },
+    {
+     "value": "RU-Kamchatka",
+     "label": "RU-Kamchatka — PET"
+    },
+    {
+     "value": "RU-Anadyr",
+     "label": "RU-Anadyr — ANA"
+    },
+    {
+     "value": "SE-Stockholm",
+     "label": "SE-Stockholm — CET"
+    },
+    {
+     "value": "SG-Singapore",
+     "label": "SG-Singapore — SGT"
+    },
+    {
+     "value": "SI-Ljubljana",
+     "label": "SI-Ljubljana — CET"
+    },
+    {
+     "value": "SK-Bratislava",
+     "label": "SK-Bratislava — CET"
+    },
+    {
+     "value": "SM-San Marino",
+     "label": "SM-San Marino — CET"
+    },
+    {
+     "value": "SR-Paramaribo",
+     "label": "SR-Paramaribo — SRT"
+    },
+    {
+     "value": "SV-El Salvador",
+     "label": "SV-El Salvador — CST"
+    },
+    {
+     "value": "TR-Istanbul",
+     "label": "TR-Istanbul — EET"
+    },
+    {
+     "value": "TT-Port of Spain",
+     "label": "TT-Port of Spain — AST"
+    },
+    {
+     "value": "TW-Taipei",
+     "label": "TW-Taipei — CST"
+    },
+    {
+     "value": "UA-Kiev",
+     "label": "UA-Kiev — EET"
+    },
+    {
+     "value": "US-Eastern",
+     "label": "US-Eastern — EST"
+    },
+    {
+     "value": "US-Central",
+     "label": "US-Central — CST"
+    },
+    {
+     "value": "US-Mountain",
+     "label": "US-Mountain — MST"
+    },
+    {
+     "value": "US-Pacific",
+     "label": "US-Pacific — PST"
+    },
+    {
+     "value": "US-Alaska",
+     "label": "US-Alaska — AKS"
+    },
+    {
+     "value": "US-Aleutian",
+     "label": "US-Aleutian — HAS"
+    },
+    {
+     "value": "US-Hawaii",
+     "label": "US-Hawaii — HST"
+    },
+    {
+     "value": "UY-Montevideo",
+     "label": "UY-Montevideo — UYS"
+    },
+    {
+     "value": "VA-Vatican",
+     "label": "VA-Vatican — CET"
+    },
+    {
+     "value": "YU-Belgrade",
+     "label": "YU-Belgrade — CET"
+    },
+    {
+     "value": "Custom",
+     "label": "Custom — custom time zone parameters"
+    },
+    {
+     "value": "DP-Dhcp",
+     "label": "DP-Dhcp — from DHCP"
+    }
+   ],
+   "default": "US-Eastern",
+   "help": "Mitel code (Appendix A). Firmware 6.x ignores POSIX/Linux values such as CET-1CEST,M3.5.0,M10.5.0 and stays on UTC: use FR-Paris for France.",
+   "section": "Time & date"
+  },
+  {
+   "key": "dst config",
+   "label": "Daylight saving time",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Off"
+    },
+    {
+     "value": "1",
+     "label": "1 — 30 min summertime"
+    },
+    {
+     "value": "2",
+     "label": "2 — 1 hr summertime"
+    },
+    {
+     "value": "3",
+     "label": "3 — Automatic"
+    }
+   ],
+   "default": "3",
+   "section": "Time & date"
+  },
+  {
+   "key": "time format",
+   "label": "Time format",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — 12h"
+    },
+    {
+     "value": "1",
+     "label": "1 — 24h"
+    }
+   ],
+   "default": "0",
+   "section": "Time & date"
+  },
+  {
+   "key": "date format",
+   "label": "Date format",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — WWW MMM DD"
+    },
+    {
+     "value": "1",
+     "label": "1 — DD-MMM-YY"
+    },
+    {
+     "value": "2",
+     "label": "2 — YYYY-MM-DD"
+    },
+    {
+     "value": "3",
+     "label": "3 — DD/MM/YYYY"
+    },
+    {
+     "value": "4",
+     "label": "4 — DD/MM/YY"
+    },
+    {
+     "value": "5",
+     "label": "5 — DD-MM-YY"
+    },
+    {
+     "value": "6",
+     "label": "6 — MM/DD/YY"
+    },
+    {
+     "value": "7",
+     "label": "7 — MMM DD"
+    },
+    {
+     "value": "8",
+     "label": "8 — DD MMM YYYY"
+    },
+    {
+     "value": "9",
+     "label": "9 — WWW DD MMM"
+    },
+    {
+     "value": "10",
+     "label": "10 — DD MMM"
+    },
+    {
+     "value": "11",
+     "label": "11 — DD.MM.YYYY"
+    }
+   ],
+   "default": "0",
+   "section": "Time & date"
+  },
+  {
+   "key": "language 1",
+   "label": "Language pack 1",
+   "type": "string",
+   "suggestions": [
+    "lang_fr.txt",
+    "lang_fr_ca.txt",
+    "lang_de.txt",
+    "lang_es.txt",
+    "lang_es_mx.txt",
+    "lang_it.txt",
+    "lang_nl.txt",
+    "lang_nl_nl.txt",
+    "lang_pt.txt",
+    "lang_pt_br.txt",
+    "lang_ca.txt",
+    "lang_eu.txt",
+    "lang_da.txt",
+    "lang_sv.txt",
+    "lang_no.txt",
+    "lang_fi.txt",
+    "lang_pl.txt",
+    "lang_cs.txt",
+    "lang_sk.txt",
+    "lang_hu.txt",
+    "lang_ro.txt",
+    "lang_ru.txt",
+    "lang_tr.txt",
+    "lang_el.txt",
+    "lang_ar.txt",
+    "lang_ko.txt",
+    "lang_zh_cn.txt",
+    "lang_zh_tw.txt"
+   ],
+   "section": "Language"
+  },
+  {
+   "key": "language 2",
+   "label": "Language pack 2",
+   "type": "string",
+   "suggestions": [
+    "lang_fr.txt",
+    "lang_fr_ca.txt",
+    "lang_de.txt",
+    "lang_es.txt",
+    "lang_es_mx.txt",
+    "lang_it.txt",
+    "lang_nl.txt",
+    "lang_nl_nl.txt",
+    "lang_pt.txt",
+    "lang_pt_br.txt",
+    "lang_ca.txt",
+    "lang_eu.txt",
+    "lang_da.txt",
+    "lang_sv.txt",
+    "lang_no.txt",
+    "lang_fi.txt",
+    "lang_pl.txt",
+    "lang_cs.txt",
+    "lang_sk.txt",
+    "lang_hu.txt",
+    "lang_ro.txt",
+    "lang_ru.txt",
+    "lang_tr.txt",
+    "lang_el.txt",
+    "lang_ar.txt",
+    "lang_ko.txt",
+    "lang_zh_cn.txt",
+    "lang_zh_tw.txt"
+   ],
+   "section": "Language"
+  },
+  {
+   "key": "language 3",
+   "label": "Language pack 3",
+   "type": "string",
+   "suggestions": [
+    "lang_fr.txt",
+    "lang_fr_ca.txt",
+    "lang_de.txt",
+    "lang_es.txt",
+    "lang_es_mx.txt",
+    "lang_it.txt",
+    "lang_nl.txt",
+    "lang_nl_nl.txt",
+    "lang_pt.txt",
+    "lang_pt_br.txt",
+    "lang_ca.txt",
+    "lang_eu.txt",
+    "lang_da.txt",
+    "lang_sv.txt",
+    "lang_no.txt",
+    "lang_fi.txt",
+    "lang_pl.txt",
+    "lang_cs.txt",
+    "lang_sk.txt",
+    "lang_hu.txt",
+    "lang_ro.txt",
+    "lang_ru.txt",
+    "lang_tr.txt",
+    "lang_el.txt",
+    "lang_ar.txt",
+    "lang_ko.txt",
+    "lang_zh_cn.txt",
+    "lang_zh_tw.txt"
+   ],
+   "section": "Language"
+  },
+  {
+   "key": "language 4",
+   "label": "Language pack 4",
+   "type": "string",
+   "suggestions": [
+    "lang_fr.txt",
+    "lang_fr_ca.txt",
+    "lang_de.txt",
+    "lang_es.txt",
+    "lang_es_mx.txt",
+    "lang_it.txt",
+    "lang_nl.txt",
+    "lang_nl_nl.txt",
+    "lang_pt.txt",
+    "lang_pt_br.txt",
+    "lang_ca.txt",
+    "lang_eu.txt",
+    "lang_da.txt",
+    "lang_sv.txt",
+    "lang_no.txt",
+    "lang_fi.txt",
+    "lang_pl.txt",
+    "lang_cs.txt",
+    "lang_sk.txt",
+    "lang_hu.txt",
+    "lang_ro.txt",
+    "lang_ru.txt",
+    "lang_tr.txt",
+    "lang_el.txt",
+    "lang_ar.txt",
+    "lang_ko.txt",
+    "lang_zh_cn.txt",
+    "lang_zh_tw.txt"
+   ],
+   "section": "Language"
+  },
+  {
+   "key": "language",
+   "label": "Phone UI language",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — English"
+    },
+    {
+     "value": "1",
+     "label": "1 — language 1"
+    },
+    {
+     "value": "2",
+     "label": "2 — language 2"
+    },
+    {
+     "value": "3",
+     "label": "3 — language 3"
+    },
+    {
+     "value": "4",
+     "label": "4 — language 4"
+    }
+   ],
+   "default": "0",
+   "section": "Language"
+  },
+  {
+   "key": "web language",
+   "label": "Web UI language",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — English"
+    },
+    {
+     "value": "1",
+     "label": "1 — language 1"
+    },
+    {
+     "value": "2",
+     "label": "2 — language 2"
+    },
+    {
+     "value": "3",
+     "label": "3 — language 3"
+    },
+    {
+     "value": "4",
+     "label": "4 — language 4"
+    }
+   ],
+   "default": "0",
+   "section": "Language"
+  },
+  {
+   "key": "input language",
+   "label": "Keypad input language",
+   "type": "string",
+   "default": "English",
+   "suggestions": [
+    "English",
+    "French",
+    "German",
+    "Italian",
+    "Spanish",
+    "Portuguese",
+    "Russian",
+    "Nordic"
+   ],
+   "section": "Language"
+  },
+  {
+   "key": "tone set",
+   "label": "Tone set (country)",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "US",
+     "label": "US"
+    },
+    {
+     "value": "Australia",
+     "label": "Australia"
+    },
+    {
+     "value": "Brazil",
+     "label": "Brazil"
+    },
+    {
+     "value": "Canada",
+     "label": "Canada"
+    },
+    {
+     "value": "Europe",
+     "label": "Europe"
+    },
+    {
+     "value": "France",
+     "label": "France"
+    },
+    {
+     "value": "Germany",
+     "label": "Germany"
+    },
+    {
+     "value": "Italy",
+     "label": "Italy"
+    },
+    {
+     "value": "Italy2",
+     "label": "Italy2"
+    },
+    {
+     "value": "Malaysia",
+     "label": "Malaysia"
+    },
+    {
+     "value": "Mexico",
+     "label": "Mexico"
+    },
+    {
+     "value": "Russia",
+     "label": "Russia"
+    },
+    {
+     "value": "Slovakia",
+     "label": "Slovakia"
+    },
+    {
+     "value": "UK",
+     "label": "UK"
+    }
+   ],
+   "default": "US",
+   "section": "Tones & ringing"
+  },
+  {
+   "key": "ring tone",
+   "label": "Ring tone (global)",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Tone 1"
+    },
+    {
+     "value": "1",
+     "label": "1 — Tone 2"
+    },
+    {
+     "value": "2",
+     "label": "2 — Tone 3"
+    },
+    {
+     "value": "3",
+     "label": "3 — Tone 4"
+    },
+    {
+     "value": "4",
+     "label": "4 — Tone 5"
+    },
+    {
+     "value": "5",
+     "label": "5 — Silent"
+    },
+    {
+     "value": "6",
+     "label": "6 — Tone 7"
+    },
+    {
+     "value": "7",
+     "label": "7 — Tone 8"
+    },
+    {
+     "value": "8",
+     "label": "8 — Tone 9"
+    },
+    {
+     "value": "9",
+     "label": "9 — Tone 10"
+    },
+    {
+     "value": "10",
+     "label": "10 — Tone 11"
+    },
+    {
+     "value": "11",
+     "label": "11 — Tone 12"
+    },
+    {
+     "value": "12",
+     "label": "12 — Tone 13"
+    },
+    {
+     "value": "13",
+     "label": "13 — Tone 14"
+    },
+    {
+     "value": "14",
+     "label": "14 — Tone 15"
+    },
+    {
+     "value": "15",
+     "label": "15 — Tone 16"
+    },
+    {
+     "value": "20",
+     "label": "20 — Velocity"
+    },
+    {
+     "value": "21",
+     "label": "21 — Skyline"
+    }
+   ],
+   "default": "0",
+   "section": "Tones & ringing"
+  },
+  {
+   "key": "call waiting",
+   "label": "Call waiting",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Disabled"
+    },
+    {
+     "value": "1",
+     "label": "1 — Enabled"
+    }
+   ],
+   "default": "1",
+   "section": "Tones & ringing"
+  },
+  {
+   "key": "call waiting tone",
+   "label": "Call waiting tone",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Disabled"
+    },
+    {
+     "value": "1",
+     "label": "1 — Enabled"
+    }
+   ],
+   "default": "1",
+   "section": "Tones & ringing"
+  },
+  {
+   "key": "call waiting tone period",
+   "label": "Call waiting tone period (seconds)",
+   "type": "string",
+   "default": "0",
+   "section": "Tones & ringing"
+  },
+  {
+   "key": "stutter disabled",
+   "label": "Stuttered dial tone for MWI",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Enabled"
+    },
+    {
+     "value": "1",
+     "label": "1 — Disabled"
+    }
+   ],
+   "default": "0",
+   "section": "Tones & ringing"
+  },
+  {
+   "key": "play a ring splash",
+   "label": "BLF ring splash",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Off"
+    },
+    {
+     "value": "1",
+     "label": "1 — Normal"
+    },
+    {
+     "value": "2",
+     "label": "2 — Normal, also during active calls"
+    }
+   ],
+   "section": "Tones & ringing"
+  },
+  {
+   "key": "audio mode",
+   "label": "Handsfree key mode",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Speaker"
+    },
+    {
+     "value": "1",
+     "label": "1 — Headset"
+    },
+    {
+     "value": "2",
+     "label": "2 — Speaker/Headset"
+    },
+    {
+     "value": "3",
+     "label": "3 — Headset/Speaker"
+    }
+   ],
+   "default": "0",
+   "section": "Audio"
+  },
+  {
+   "key": "handset volume",
+   "label": "Handset volume",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0"
+    },
+    {
+     "value": "1",
+     "label": "1"
+    },
+    {
+     "value": "2",
+     "label": "2"
+    },
+    {
+     "value": "3",
+     "label": "3"
+    },
+    {
+     "value": "4",
+     "label": "4"
+    },
+    {
+     "value": "5",
+     "label": "5"
+    },
+    {
+     "value": "6",
+     "label": "6"
+    },
+    {
+     "value": "7",
+     "label": "7"
+    },
+    {
+     "value": "8",
+     "label": "8"
+    },
+    {
+     "value": "9",
+     "label": "9"
+    }
+   ],
+   "default": "4",
+   "section": "Audio"
+  },
+  {
+   "key": "speaker volume",
+   "label": "Speaker volume",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0"
+    },
+    {
+     "value": "1",
+     "label": "1"
+    },
+    {
+     "value": "2",
+     "label": "2"
+    },
+    {
+     "value": "3",
+     "label": "3"
+    },
+    {
+     "value": "4",
+     "label": "4"
+    },
+    {
+     "value": "5",
+     "label": "5"
+    },
+    {
+     "value": "6",
+     "label": "6"
+    },
+    {
+     "value": "7",
+     "label": "7"
+    },
+    {
+     "value": "8",
+     "label": "8"
+    },
+    {
+     "value": "9",
+     "label": "9"
+    }
+   ],
+   "default": "4",
+   "section": "Audio"
+  },
+  {
+   "key": "headset volume",
+   "label": "Headset volume",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0"
+    },
+    {
+     "value": "1",
+     "label": "1"
+    },
+    {
+     "value": "2",
+     "label": "2"
+    },
+    {
+     "value": "3",
+     "label": "3"
+    },
+    {
+     "value": "4",
+     "label": "4"
+    },
+    {
+     "value": "5",
+     "label": "5"
+    },
+    {
+     "value": "6",
+     "label": "6"
+    },
+    {
+     "value": "7",
+     "label": "7"
+    },
+    {
+     "value": "8",
+     "label": "8"
+    },
+    {
+     "value": "9",
+     "label": "9"
+    }
+   ],
+   "default": "4",
+   "section": "Audio"
+  },
+  {
+   "key": "ringer volume",
+   "label": "Ringer volume",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0"
+    },
+    {
+     "value": "1",
+     "label": "1"
+    },
+    {
+     "value": "2",
+     "label": "2"
+    },
+    {
+     "value": "3",
+     "label": "3"
+    },
+    {
+     "value": "4",
+     "label": "4"
+    },
+    {
+     "value": "5",
+     "label": "5"
+    },
+    {
+     "value": "6",
+     "label": "6"
+    },
+    {
+     "value": "7",
+     "label": "7"
+    },
+    {
+     "value": "8",
+     "label": "8"
+    },
+    {
+     "value": "9",
+     "label": "9"
+    }
+   ],
+   "default": "5",
+   "section": "Audio"
+  },
+  {
+   "key": "sip screen name",
+   "label": "Screen name",
+   "type": "string",
+   "section": "SIP identity (global)"
+  },
+  {
+   "key": "sip screen name 2",
+   "label": "Screen name 2",
+   "type": "string",
+   "section": "SIP identity (global)"
+  },
+  {
+   "key": "sip user name",
+   "label": "User name (phone number)",
+   "type": "string",
+   "section": "SIP identity (global)"
+  },
+  {
+   "key": "sip display name",
+   "label": "Display name (caller ID)",
+   "type": "string",
+   "section": "SIP identity (global)"
+  },
+  {
+   "key": "sip auth name",
+   "label": "Authentication name",
+   "type": "string",
+   "section": "SIP identity (global)"
+  },
+  {
+   "key": "sip password",
+   "label": "Password",
+   "type": "password",
+   "section": "SIP identity (global)"
+  },
+  {
+   "key": "sip mode",
+   "label": "Line mode",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Generic"
+    },
+    {
+     "value": "1",
+     "label": "1 — BroadSoft SCA"
+    },
+    {
+     "value": "3",
+     "label": "3 — BLA"
+    }
+   ],
+   "default": "0",
+   "section": "SIP identity (global)"
+  },
+  {
+   "key": "sip vmail",
+   "label": "Voicemail number",
+   "type": "string",
+   "section": "SIP identity (global)"
+  },
+  {
+   "key": "sip proxy ip",
+   "label": "Proxy server",
+   "type": "string",
+   "section": "SIP servers (global)"
+  },
+  {
+   "key": "sip proxy port",
+   "label": "Proxy port",
+   "type": "string",
+   "section": "SIP servers (global)"
+  },
+  {
+   "key": "sip backup proxy ip",
+   "label": "Backup proxy server",
+   "type": "string",
+   "section": "SIP servers (global)"
+  },
+  {
+   "key": "sip backup proxy port",
+   "label": "Backup proxy port",
+   "type": "string",
+   "section": "SIP servers (global)"
+  },
+  {
+   "key": "sip outbound proxy",
+   "label": "Outbound proxy",
+   "type": "string",
+   "section": "SIP servers (global)"
+  },
+  {
+   "key": "sip outbound proxy port",
+   "label": "Outbound proxy port",
+   "type": "string",
+   "section": "SIP servers (global)"
+  },
+  {
+   "key": "sip backup outbound proxy",
+   "label": "Backup outbound proxy",
+   "type": "string",
+   "section": "SIP servers (global)"
+  },
+  {
+   "key": "sip backup outbound proxy port",
+   "label": "Backup outbound proxy port",
+   "type": "string",
+   "section": "SIP servers (global)"
+  },
+  {
+   "key": "sip registrar ip",
+   "label": "Registrar server",
+   "type": "string",
+   "section": "SIP servers (global)"
+  },
+  {
+   "key": "sip registrar port",
+   "label": "Registrar port",
+   "type": "string",
+   "section": "SIP servers (global)"
+  },
+  {
+   "key": "sip backup registrar ip",
+   "label": "Backup registrar server",
+   "type": "string",
+   "section": "SIP servers (global)"
+  },
+  {
+   "key": "sip backup registrar port",
+   "label": "Backup registrar port",
+   "type": "string",
+   "section": "SIP servers (global)"
+  },
+  {
+   "key": "sip registration period",
+   "label": "Registration period (seconds)",
+   "type": "string",
+   "default": "0",
+   "section": "SIP servers (global)"
+  },
+  {
+   "key": "sip transport protocol",
+   "label": "Transport protocol",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — UDP + TCP"
+    },
+    {
+     "value": "1",
+     "label": "1 — UDP"
+    },
+    {
+     "value": "2",
+     "label": "2 — TCP"
+    },
+    {
+     "value": "4",
+     "label": "4 — TLS"
+    }
+   ],
+   "default": "1",
+   "section": "SIP advanced"
+  },
+  {
+   "key": "sip local port",
+   "label": "Local SIP port (UDP/TCP)",
+   "type": "string",
+   "default": "5060",
+   "section": "SIP advanced"
+  },
+  {
+   "key": "sip local tls port",
+   "label": "Local SIP TLS port",
+   "type": "string",
+   "default": "5061",
+   "section": "SIP advanced"
+  },
+  {
+   "key": "sip rport",
+   "label": "Rport (RFC 3581)",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Disabled"
+    },
+    {
+     "value": "1",
+     "label": "1 — Enabled"
+    }
+   ],
+   "default": "0",
+   "section": "SIP advanced"
+  },
+  {
+   "key": "sip keepalive timer",
+   "label": "UDP keep-alive (seconds, 0 = off)",
+   "type": "string",
+   "default": "0",
+   "section": "SIP advanced"
+  },
+  {
+   "key": "sip outbound support",
+   "label": "SIP outbound support (draft 15)",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Disabled"
+    },
+    {
+     "value": "1",
+     "label": "1 — Enabled"
+    }
+   ],
+   "default": "0",
+   "section": "SIP advanced"
+  },
+  {
+   "key": "sip session timer",
+   "label": "Session timer (seconds, 0 or ≥ 90)",
+   "type": "string",
+   "default": "0",
+   "section": "SIP advanced"
+  },
+  {
+   "key": "sip registration retry timer",
+   "label": "Registration retry timer (seconds)",
+   "type": "string",
+   "section": "SIP advanced"
+  },
+  {
+   "key": "sip explicit mwi subscription",
+   "label": "Explicit MWI subscription",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Disabled"
+    },
+    {
+     "value": "1",
+     "label": "1 — Enabled"
+    }
+   ],
+   "default": "0",
+   "section": "SIP advanced"
+  },
+  {
+   "key": "sip explicit mwi subscription period",
+   "label": "MWI subscription period (seconds)",
+   "type": "string",
+   "section": "SIP advanced"
+  },
+  {
+   "key": "sip send mac",
+   "label": "Send MAC address in REGISTER",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Disabled"
+    },
+    {
+     "value": "1",
+     "label": "1 — Enabled"
+    }
+   ],
+   "default": "0",
+   "section": "SIP advanced"
+  },
+  {
+   "key": "sip send line",
+   "label": "Send line number in REGISTER",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Disabled"
+    },
+    {
+     "value": "1",
+     "label": "1 — Enabled"
+    }
+   ],
+   "default": "0",
+   "section": "SIP advanced"
+  },
+  {
+   "key": "sip blf subscription period",
+   "label": "BLF subscription period (seconds)",
+   "type": "string",
+   "section": "SIP advanced"
+  },
+  {
+   "key": "sip symmetric udp signaling",
+   "label": "Symmetric UDP signaling",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Disabled"
+    },
+    {
+     "value": "1",
+     "label": "1 — Enabled"
+    }
+   ],
+   "default": "1",
+   "section": "SIP advanced"
+  },
+  {
+   "key": "sip whitelist",
+   "label": "Accept SIP only from configured proxies",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Disabled"
+    },
+    {
+     "value": "1",
+     "label": "1 — Enabled"
+    }
+   ],
+   "default": "0",
+   "section": "SIP advanced"
+  },
+  {
+   "key": "ip whitelist",
+   "label": "IP whitelist",
+   "type": "string",
+   "help": "Comma-separated IPv4 addresses",
+   "section": "SIP advanced"
+  },
+  {
+   "key": "sip unregister on boot",
+   "label": "Unregister on boot",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Disabled"
+    },
+    {
+     "value": "1",
+     "label": "1 — Enabled"
+    }
+   ],
+   "default": "0",
+   "section": "SIP advanced"
+  },
+  {
+   "key": "sip rtp port",
+   "label": "RTP base port",
+   "type": "string",
+   "default": "3000",
+   "section": "RTP, codecs & DTMF"
+  },
+  {
+   "key": "sip use basic codecs",
+   "label": "Use basic codecs (G711u/a, G729)",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Disabled"
+    },
+    {
+     "value": "1",
+     "label": "1 — Enabled"
+    }
+   ],
+   "default": "0",
+   "section": "RTP, codecs & DTMF"
+  },
+  {
+   "key": "sip customized codec",
+   "label": "Codec preference list",
+   "type": "string",
+   "help": "Comma-separated list, e.g. payload=8;ptime=20;silsupp=on,payload=0;ptime=20;silsupp=on. Payloads: 0 G711u, 8 G711a, 9 G722, 18 G729, 112/113 L16, 117 iLBC, 120 OPUS",
+   "section": "RTP, codecs & DTMF"
+  },
+  {
+   "key": "sip silence suppression",
+   "label": "Silence suppression",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Disabled"
+    },
+    {
+     "value": "1",
+     "label": "1 — Enabled"
+    }
+   ],
+   "default": "1",
+   "section": "RTP, codecs & DTMF"
+  },
+  {
+   "key": "sip out-of-band dtmf",
+   "label": "Out-of-band DTMF (RFC 2833)",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Disabled"
+    },
+    {
+     "value": "1",
+     "label": "1 — Enabled"
+    }
+   ],
+   "default": "1",
+   "section": "RTP, codecs & DTMF"
+  },
+  {
+   "key": "sip dtmf method",
+   "label": "DTMF method",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — RTP"
+    },
+    {
+     "value": "1",
+     "label": "1 — SIP INFO"
+    },
+    {
+     "value": "2",
+     "label": "2 — Both"
+    }
+   ],
+   "default": "0",
+   "section": "RTP, codecs & DTMF"
+  },
+  {
+   "key": "sip srtp mode",
+   "label": "SRTP",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Disabled"
+    },
+    {
+     "value": "1",
+     "label": "1 — SRTP preferred"
+    },
+    {
+     "value": "2",
+     "label": "2 — SRTP only"
+    },
+    {
+     "value": "3",
+     "label": "3 — SRTP and RTP"
+    }
+   ],
+   "default": "0",
+   "section": "RTP, codecs & DTMF"
+  },
+  {
+   "key": "sip dial plan",
+   "label": "Dial plan",
+   "type": "string",
+   "help": "e.g. \"x+#|xx+*\"",
+   "section": "Dial plan"
+  },
+  {
+   "key": "sip dial plan terminator",
+   "label": "Send # as dial terminator",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Disabled"
+    },
+    {
+     "value": "1",
+     "label": "1 — Enabled"
+    }
+   ],
+   "default": "0",
+   "section": "Dial plan"
+  },
+  {
+   "key": "sip digit timeout",
+   "label": "Inter-digit timeout (seconds)",
+   "type": "string",
+   "default": "4",
+   "section": "Dial plan"
+  },
+  {
+   "key": "emergency dial plan",
+   "label": "Emergency dial plan",
+   "type": "string",
+   "help": "e.g. 15|17|18|112",
+   "section": "Dial plan"
+  },
+  {
+   "key": "sip autodial number",
+   "label": "Hotline / autodial number",
+   "type": "string",
+   "section": "Dial plan"
+  },
+  {
+   "key": "sip autodial timeout",
+   "label": "Autodial timeout (seconds, 0 = immediate)",
+   "type": "string",
+   "section": "Dial plan"
+  },
+  {
+   "key": "call forward disabled",
+   "label": "Disable call forward menus",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Allowed"
+    },
+    {
+     "value": "1",
+     "label": "1 — Disabled (hidden)"
+    }
+   ],
+   "default": "0",
+   "section": "Call features"
+  },
+  {
+   "key": "call forward key mode",
+   "label": "Call forward key mode",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Account"
+    },
+    {
+     "value": "1",
+     "label": "1 — Phone"
+    },
+    {
+     "value": "2",
+     "label": "2 — Custom"
+    }
+   ],
+   "default": "0",
+   "section": "Call features"
+  },
+  {
+   "key": "dnd key mode",
+   "label": "DND key mode",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Account"
+    },
+    {
+     "value": "1",
+     "label": "1 — Phone"
+    },
+    {
+     "value": "2",
+     "label": "2 — Custom"
+    }
+   ],
+   "default": "1",
+   "section": "Call features"
+  },
+  {
+   "key": "directed call pickup",
+   "label": "Directed call pickup",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Disabled"
+    },
+    {
+     "value": "1",
+     "label": "1 — Enabled"
+    }
+   ],
+   "default": "0",
+   "section": "Call features"
+  },
+  {
+   "key": "directed call pickup prefix",
+   "label": "Directed call pickup prefix",
+   "type": "string",
+   "section": "Call features"
+  },
+  {
+   "key": "sip park pickup config",
+   "label": "Park / pickup config",
+   "type": "string",
+   "help": "<park>;<pickup>;<asterisk|sylantro|broadworks>",
+   "section": "Call features"
+  },
+  {
+   "key": "missed calls indicator disabled",
+   "label": "Disable missed calls indicator",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Enabled"
+    },
+    {
+     "value": "1",
+     "label": "1 — Disabled"
+    }
+   ],
+   "default": "0",
+   "section": "Call features"
+  },
+  {
+   "key": "callers list disabled",
+   "label": "Disable callers list",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Enabled"
+    },
+    {
+     "value": "1",
+     "label": "1 — Disabled"
+    }
+   ],
+   "default": "0",
+   "section": "Call features"
+  },
+  {
+   "key": "redial disabled",
+   "label": "Disable redial",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Enabled"
+    },
+    {
+     "value": "1",
+     "label": "1 — Disabled"
+    }
+   ],
+   "default": "0",
+   "section": "Call features"
+  },
+  {
+   "key": "conference disabled",
+   "label": "Disable conference",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Enabled"
+    },
+    {
+     "value": "1",
+     "label": "1 — Disabled"
+    }
+   ],
+   "default": "0",
+   "section": "Call features"
+  },
+  {
+   "key": "call transfer disabled",
+   "label": "Disable transfer",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Enabled"
+    },
+    {
+     "value": "1",
+     "label": "1 — Disabled"
+    }
+   ],
+   "default": "0",
+   "section": "Call features"
+  },
+  {
+   "key": "call hold reminder",
+   "label": "Call hold reminder",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Disabled"
+    },
+    {
+     "value": "1",
+     "label": "1 — Enabled"
+    }
+   ],
+   "default": "0",
+   "section": "Call features"
+  },
+  {
+   "key": "call hold reminder timer",
+   "label": "Hold reminder delay (seconds)",
+   "type": "string",
+   "section": "Call features"
+  },
+  {
+   "key": "call hold reminder frequency",
+   "label": "Hold reminder frequency (seconds)",
+   "type": "string",
+   "section": "Call features"
+  },
+  {
+   "key": "preferred line",
+   "label": "Preferred line",
+   "type": "string",
+   "section": "Call features"
+  },
+  {
+   "key": "preferred line timeout",
+   "label": "Preferred line timeout (seconds)",
+   "type": "string",
+   "section": "Call features"
+  },
+  {
+   "key": "goodbye cancels incoming call",
+   "label": "Goodbye key rejects incoming call",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Disabled"
+    },
+    {
+     "value": "1",
+     "label": "1 — Enabled"
+    }
+   ],
+   "section": "Call features"
+  },
+  {
+   "key": "switch focus to ringing line",
+   "label": "Switch focus to ringing line",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Disabled"
+    },
+    {
+     "value": "1",
+     "label": "1 — Enabled"
+    }
+   ],
+   "section": "Call features"
+  },
+  {
+   "key": "priority alerting enabled",
+   "label": "Priority alerting",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Disabled"
+    },
+    {
+     "value": "1",
+     "label": "1 — Enabled"
+    }
+   ],
+   "section": "Call features"
+  },
+  {
+   "key": "blf key mode",
+   "label": "BLF key during active call",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Send DTMF"
+    },
+    {
+     "value": "1",
+     "label": "1 — Hold and dial"
+    },
+    {
+     "value": "2",
+     "label": "2 — HTTP GET action uri blf"
+    }
+   ],
+   "default": "0",
+   "section": "Call features"
+  },
+  {
+   "key": "list uri",
+   "label": "BLF/List URI",
+   "type": "string",
+   "section": "Call features"
+  },
+  {
+   "key": "sip intercom type",
+   "label": "Intercom type",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "1",
+     "label": "1 — Phone-side"
+    },
+    {
+     "value": "2",
+     "label": "2 — Server-side"
+    },
+    {
+     "value": "3",
+     "label": "3 — Off"
+    }
+   ],
+   "default": "3",
+   "section": "Intercom & paging"
+  },
+  {
+   "key": "sip intercom prefix code",
+   "label": "Server-side intercom prefix",
+   "type": "string",
+   "section": "Intercom & paging"
+  },
+  {
+   "key": "sip intercom line",
+   "label": "Intercom line",
+   "type": "string",
+   "default": "1",
+   "section": "Intercom & paging"
+  },
+  {
+   "key": "sip allow auto answer",
+   "label": "Auto-answer intercom calls",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Disabled"
+    },
+    {
+     "value": "1",
+     "label": "1 — Enabled"
+    }
+   ],
+   "default": "1",
+   "section": "Intercom & paging"
+  },
+  {
+   "key": "sip intercom mute mic",
+   "label": "Mute mic on intercom answer",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Disabled"
+    },
+    {
+     "value": "1",
+     "label": "1 — Enabled"
+    }
+   ],
+   "default": "1",
+   "section": "Intercom & paging"
+  },
+  {
+   "key": "sip intercom warning tone",
+   "label": "Intercom warning tone",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Disabled"
+    },
+    {
+     "value": "1",
+     "label": "1 — Enabled"
+    }
+   ],
+   "default": "1",
+   "section": "Intercom & paging"
+  },
+  {
+   "key": "sip intercom allow barge in",
+   "label": "Allow intercom barge-in",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Disabled"
+    },
+    {
+     "value": "1",
+     "label": "1 — Enabled"
+    }
+   ],
+   "section": "Intercom & paging"
+  },
+  {
+   "key": "paging group listening",
+   "label": "Paging groups listened",
+   "type": "string",
+   "help": "Multicast address:port list, e.g. 224.0.0.2:10000,239.0.1.20:15000",
+   "section": "Intercom & paging"
+  },
+  {
+   "key": "mwi led line",
+   "label": "MWI LED line (0 = all lines)",
+   "type": "string",
+   "default": "0",
+   "section": "Voicemail & MWI"
+  },
+  {
+   "key": "directory 1",
+   "label": "Directory 1 (CSV file / URI)",
+   "type": "string",
+   "help": "A bare filename is prefixed with tftp://<PBX address>/",
+   "section": "Directory & LDAP"
+  },
+  {
+   "key": "directory 1 name",
+   "label": "Directory 1 name",
+   "type": "string",
+   "section": "Directory & LDAP"
+  },
+  {
+   "key": "directory 1 enabled",
+   "label": "Directory 1 enabled",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Disabled"
+    },
+    {
+     "value": "1",
+     "label": "1 — Enabled"
+    }
+   ],
+   "default": "1",
+   "section": "Directory & LDAP"
+  },
+  {
+   "key": "directory 2",
+   "label": "Directory 2 (CSV file / URI)",
+   "type": "string",
+   "section": "Directory & LDAP"
+  },
+  {
+   "key": "directory 2 name",
+   "label": "Directory 2 name",
+   "type": "string",
+   "section": "Directory & LDAP"
+  },
+  {
+   "key": "directory 2 enabled",
+   "label": "Directory 2 enabled",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Disabled"
+    },
+    {
+     "value": "1",
+     "label": "1 — Enabled"
+    }
+   ],
+   "default": "1",
+   "section": "Directory & LDAP"
+  },
+  {
+   "key": "directory disabled",
+   "label": "Disable directory",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Enabled"
+    },
+    {
+     "value": "1",
+     "label": "1 — Disabled"
+    }
+   ],
+   "default": "0",
+   "section": "Directory & LDAP"
+  },
+  {
+   "key": "ldap enabled",
+   "label": "LDAP directory",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Disabled"
+    },
+    {
+     "value": "1",
+     "label": "1 — Enabled"
+    }
+   ],
+   "section": "Directory & LDAP"
+  },
+  {
+   "key": "ldap name",
+   "label": "LDAP directory name",
+   "type": "string",
+   "section": "Directory & LDAP"
+  },
+  {
+   "key": "ldap server",
+   "label": "LDAP server",
+   "type": "string",
+   "help": "e.g. user:password@ldap.company.com:3268",
+   "section": "Directory & LDAP"
+  },
+  {
+   "key": "ldap base dn",
+   "label": "LDAP base DN",
+   "type": "string",
+   "section": "Directory & LDAP"
+  },
+  {
+   "key": "ldap user name",
+   "label": "LDAP user name",
+   "type": "string",
+   "section": "Directory & LDAP"
+  },
+  {
+   "key": "xml application URI",
+   "label": "XML application URI",
+   "type": "string",
+   "section": "XML & action URIs"
+  },
+  {
+   "key": "xml application title",
+   "label": "XML application title",
+   "type": "string",
+   "section": "XML & action URIs"
+  },
+  {
+   "key": "xml application post list",
+   "label": "Allowed XML push servers",
+   "type": "string",
+   "section": "XML & action URIs"
+  },
+  {
+   "key": "action uri startup",
+   "label": "Action URI: startup",
+   "type": "string",
+   "section": "XML & action URIs"
+  },
+  {
+   "key": "action uri registered",
+   "label": "Action URI: registered",
+   "type": "string",
+   "section": "XML & action URIs"
+  },
+  {
+   "key": "action uri registration event",
+   "label": "Action URI: registration event",
+   "type": "string",
+   "section": "XML & action URIs"
+  },
+  {
+   "key": "action uri incoming",
+   "label": "Action URI: incoming call",
+   "type": "string",
+   "section": "XML & action URIs"
+  },
+  {
+   "key": "action uri outgoing",
+   "label": "Action URI: outgoing call",
+   "type": "string",
+   "section": "XML & action URIs"
+  },
+  {
+   "key": "action uri offhook",
+   "label": "Action URI: off-hook",
+   "type": "string",
+   "section": "XML & action URIs"
+  },
+  {
+   "key": "action uri onhook",
+   "label": "Action URI: on-hook",
+   "type": "string",
+   "section": "XML & action URIs"
+  },
+  {
+   "key": "action uri connected",
+   "label": "Action URI: connected",
+   "type": "string",
+   "section": "XML & action URIs"
+  },
+  {
+   "key": "action uri disconnected",
+   "label": "Action URI: disconnected",
+   "type": "string",
+   "section": "XML & action URIs"
+  },
+  {
+   "key": "action uri blf",
+   "label": "Action URI: BLF key",
+   "type": "string",
+   "section": "XML & action URIs"
+  },
+  {
+   "key": "action uri poll",
+   "label": "Polling action URI",
+   "type": "string",
+   "section": "XML & action URIs"
+  },
+  {
+   "key": "action uri poll interval",
+   "label": "Polling interval (seconds)",
+   "type": "string",
+   "section": "XML & action URIs"
+  },
+  {
+   "key": "log server ip",
+   "label": "Syslog server",
+   "type": "string",
+   "section": "Logs & diagnostics"
+  },
+  {
+   "key": "log server port",
+   "label": "Syslog port",
+   "type": "string",
+   "section": "Logs & diagnostics"
+  },
+  {
+   "key": "contact rcs",
+   "label": "Contact Mitel redirect service (RCS)",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Off"
+    },
+    {
+     "value": "1",
+     "label": "1 — On"
+    }
+   ],
+   "section": "Not in admin guide 6.4"
+  },
+  {
+   "key": "aastra md5",
+   "label": "Aastra MD5 config hash",
+   "type": "string",
+   "section": "Not in admin guide 6.4"
+  },
+  {
+   "key": "mac md5",
+   "label": "MAC config MD5 hash",
+   "type": "string",
+   "section": "Not in admin guide 6.4"
+  }
+ ],
+ "line_settings": [
+  {
+   "key": "sip line{n} screen name",
+   "label": "Screen name",
+   "type": "string",
+   "section": "Identity"
+  },
+  {
+   "key": "sip line{n} screen name 2",
+   "label": "Screen name 2",
+   "type": "string",
+   "section": "Identity"
+  },
+  {
+   "key": "sip line{n} user name",
+   "label": "User name (phone number)",
+   "type": "string",
+   "section": "Identity"
+  },
+  {
+   "key": "sip line{n} display name",
+   "label": "Display name (caller ID)",
+   "type": "string",
+   "section": "Identity"
+  },
+  {
+   "key": "sip line{n} auth name",
+   "label": "Authentication name",
+   "type": "string",
+   "section": "Identity"
+  },
+  {
+   "key": "sip line{n} password",
+   "label": "Password",
+   "type": "password",
+   "section": "Identity"
+  },
+  {
+   "key": "sip line{n} mode",
+   "label": "Line mode",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Generic"
+    },
+    {
+     "value": "1",
+     "label": "1 — BroadSoft SCA"
+    },
+    {
+     "value": "3",
+     "label": "3 — BLA"
+    }
+   ],
+   "default": "0",
+   "section": "Identity"
+  },
+  {
+   "key": "sip line{n} vmail",
+   "label": "Voicemail number",
+   "type": "string",
+   "section": "Identity"
+  },
+  {
+   "key": "sip line{n} proxy ip",
+   "label": "Proxy server",
+   "type": "string",
+   "section": "Servers"
+  },
+  {
+   "key": "sip line{n} proxy port",
+   "label": "Proxy port",
+   "type": "string",
+   "section": "Servers"
+  },
+  {
+   "key": "sip line{n} backup proxy ip",
+   "label": "Backup proxy server",
+   "type": "string",
+   "section": "Servers"
+  },
+  {
+   "key": "sip line{n} backup proxy port",
+   "label": "Backup proxy port",
+   "type": "string",
+   "section": "Servers"
+  },
+  {
+   "key": "sip line{n} outbound proxy",
+   "label": "Outbound proxy",
+   "type": "string",
+   "section": "Servers"
+  },
+  {
+   "key": "sip line{n} outbound proxy port",
+   "label": "Outbound proxy port",
+   "type": "string",
+   "section": "Servers"
+  },
+  {
+   "key": "sip line{n} backup outbound proxy",
+   "label": "Backup outbound proxy",
+   "type": "string",
+   "section": "Servers"
+  },
+  {
+   "key": "sip line{n} backup outbound proxy port",
+   "label": "Backup outbound proxy port",
+   "type": "string",
+   "section": "Servers"
+  },
+  {
+   "key": "sip line{n} registrar ip",
+   "label": "Registrar server",
+   "type": "string",
+   "section": "Servers"
+  },
+  {
+   "key": "sip line{n} registrar port",
+   "label": "Registrar port",
+   "type": "string",
+   "section": "Servers"
+  },
+  {
+   "key": "sip line{n} backup registrar ip",
+   "label": "Backup registrar server",
+   "type": "string",
+   "section": "Servers"
+  },
+  {
+   "key": "sip line{n} backup registrar port",
+   "label": "Backup registrar port",
+   "type": "string",
+   "section": "Servers"
+  },
+  {
+   "key": "sip line{n} registration period",
+   "label": "Registration period (seconds)",
+   "type": "string",
+   "section": "Servers"
+  },
+  {
+   "key": "sip line{n} call waiting",
+   "label": "Call waiting",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Disabled"
+    },
+    {
+     "value": "1",
+     "label": "1 — Enabled"
+    }
+   ],
+   "section": "Line options"
+  },
+  {
+   "key": "sip line{n} dtmf method",
+   "label": "DTMF method",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — RTP"
+    },
+    {
+     "value": "1",
+     "label": "1 — SIP INFO"
+    },
+    {
+     "value": "2",
+     "label": "2 — Both"
+    }
+   ],
+   "section": "Line options"
+  },
+  {
+   "key": "sip line{n} srtp mode",
+   "label": "SRTP",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Disabled"
+    },
+    {
+     "value": "1",
+     "label": "1 — SRTP preferred"
+    },
+    {
+     "value": "2",
+     "label": "2 — SRTP only"
+    },
+    {
+     "value": "3",
+     "label": "3 — SRTP and RTP"
+    }
+   ],
+   "section": "Line options"
+  },
+  {
+   "key": "sip line{n} autodial number",
+   "label": "Hotline / autodial number",
+   "type": "string",
+   "section": "Line options"
+  },
+  {
+   "key": "sip line{n} autodial timeout",
+   "label": "Autodial timeout (seconds)",
+   "type": "string",
+   "section": "Line options"
+  },
+  {
+   "key": "sip line{n} missed calls enabled",
+   "label": "Missed calls indicator",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Disabled"
+    },
+    {
+     "value": "1",
+     "label": "1 — Enabled"
+    }
+   ],
+   "section": "Line options"
+  },
+  {
+   "key": "line{n} ring tone",
+   "label": "Ring tone",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "-1",
+     "label": "-1 — Global"
+    },
+    {
+     "value": "0",
+     "label": "0 — Tone 1"
+    },
+    {
+     "value": "1",
+     "label": "1 — Tone 2"
+    },
+    {
+     "value": "2",
+     "label": "2 — Tone 3"
+    },
+    {
+     "value": "3",
+     "label": "3 — Tone 4"
+    },
+    {
+     "value": "4",
+     "label": "4 — Tone 5"
+    },
+    {
+     "value": "5",
+     "label": "5 — Silent"
+    },
+    {
+     "value": "6",
+     "label": "6 — Tone 7"
+    },
+    {
+     "value": "7",
+     "label": "7 — Tone 8"
+    },
+    {
+     "value": "8",
+     "label": "8 — Tone 9"
+    },
+    {
+     "value": "9",
+     "label": "9 — Tone 10"
+    },
+    {
+     "value": "10",
+     "label": "10 — Tone 11"
+    },
+    {
+     "value": "11",
+     "label": "11 — Tone 12"
+    },
+    {
+     "value": "12",
+     "label": "12 — Tone 13"
+    },
+    {
+     "value": "13",
+     "label": "13 — Tone 14"
+    },
+    {
+     "value": "14",
+     "label": "14 — Tone 15"
+    },
+    {
+     "value": "15",
+     "label": "15 — Tone 16"
+    },
+    {
+     "value": "20",
+     "label": "20 — Velocity"
+    },
+    {
+     "value": "21",
+     "label": "21 — Skyline"
+    }
+   ],
+   "default": "-1",
+   "section": "Line options"
+  },
+  {
+   "key": "sip line{n} park pickup config",
+   "label": "Park / pickup config",
+   "type": "string",
+   "section": "Line options"
+  }
+ ],
+ "version": 3
+}

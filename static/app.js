@@ -1,13 +1,28 @@
+// Interface commune à la version Docker et au module FreePBX.
+// La source est static/app.js ; freepbx/build.py la copie dans le module.
+(() => {
 "use strict";
 
-const $ = (sel) => document.querySelector(sel);
+// Dans FreePBX, l'interface vit dans #mitelconfig-app ; en version autonome, elle occupe toute la page
+const root = document.getElementById("mitelconfig-app") || document;
+const inFreepbx = root !== document;
+const $ = (sel) => root.querySelector(sel);
+
+// Attache un gestionnaire si l'élément existe dans cette version de l'interface
+function on(sel, event, handler) {
+    const el = $(sel);
+    if (el) el.addEventListener(event, handler);
+}
 
 const state = {
     generic: { settings: [] },
     models: [],
     modelSchema: null,
     values: {},          // valeurs courantes, indexées par clé de config
-    ftpSelected: null,
+    dirty: false,        // réglages modifiés depuis l'ouverture ou l'enregistrement
+    files: [],           // fichiers présents sur le serveur
+    fileSelected: null,
+    openedFile: null,    // fichier du serveur dont viennent les réglages affichés
     inventory: [],
     inventorySelected: null,
 };
@@ -22,8 +37,8 @@ function setStatus(message, kind = "info") {
     el.className = `statusbar ${kind}`;
 }
 
-async function api(path, { json, form, method } = {}) {
-    const opts = { method: method || (json || form ? "POST" : "GET"), headers: {} };
+async function request(path, { json, form, method, headers = {} } = {}) {
+    const opts = { method: method || (json || form ? "POST" : "GET"), headers: { ...headers } };
     if (json !== undefined) {
         opts.headers["Content-Type"] = "application/json";
         opts.body = JSON.stringify(json);
@@ -32,12 +47,19 @@ async function api(path, { json, form, method } = {}) {
     }
     const res = await fetch(path, opts);
     if (res.status === 401) {
-        location.href = "/login";
-        throw new Error("Session expired");
+        if (!inFreepbx) location.href = "/login";
+        throw new Error("Session expired: reload the page and log in again.");
     }
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    if (!res.ok || data.status === false) throw new Error(data.message || data.error || `HTTP ${res.status}`);
     return data;
+}
+
+function fileForm(file, fields = {}) {
+    const form = new FormData();
+    for (const [k, v] of Object.entries(fields)) form.append(k, v);
+    form.append("file", file);
+    return form;
 }
 
 // Exécute une action en désactivant le bouton et en affichant les erreurs dans la barre d'état
@@ -53,6 +75,15 @@ async function run(button, busyMessage, fn) {
     }
 }
 
+function storageGet(key) {
+    try { return localStorage.getItem(key); } catch { return null; }
+}
+function storageSet(key, value) {
+    try { localStorage.setItem(key, value); } catch { /* stockage indisponible */ }
+}
+
+// --- Serveurs : mêmes fonctions pour Flask (Docker) et pour FreePBX --------------
+
 function sftpCreds() {
     return {
         host: $("#ftp-host").value.trim(),
@@ -62,12 +93,48 @@ function sftpCreds() {
     };
 }
 
-function storageGet(key) {
-    try { return localStorage.getItem(key); } catch { return null; }
+const dockerServer = {
+    schemas: () => request("/api/schemas"),
+    schema: (name) => request(`/api/schemas/${encodeURIComponent(name)}`),
+    generate: (config) => request("/api/config/generate", { json: { ...config, server_ip: sftpCreds().host } }),
+    parse: (file) => request("/api/config/parse", { form: fileForm(file) }),
+    files: () => request("/api/sftp/list", { json: sftpCreds() }),
+    read: (name) => request("/api/sftp/download", { json: { ...sftpCreds(), name } }),
+    write: (filename, config) => request("/api/sftp/upload", { json: { ...sftpCreds(), ...config, filename } }),
+    wallpaper: (file) => request("/api/sftp/wallpaper", { form: fileForm(file, sftpCreds()) }),
+    endpoints: () => request("/api/endpoints"),
+    addEndpoint: (ep) => request("/api/endpoints", { json: ep }),
+    updateEndpoint: (mac, ep) => request(`/api/endpoints/${encodeURIComponent(mac)}`, { method: "PUT", json: ep }),
+    deleteEndpoint: (mac) => request(`/api/endpoints/${encodeURIComponent(mac)}`, { method: "DELETE" }),
+    fetchMac: (ip) => request("/api/phone/fetch-mac", { json: { ip } }),
+    reboot: (ip, password) => request("/api/phone/reboot", { json: { ip, password } }),
+};
+
+function freepbx(command, options = { json: {} }) {
+    return request(`ajax.php?module=mitelconfig&command=${command}`,
+        { ...options, headers: { "X-Requested-With": "XMLHttpRequest" } });
 }
-function storageSet(key, value) {
-    try { localStorage.setItem(key, value); } catch { /* stockage indisponible */ }
-}
+
+const freepbxServer = {
+    schemas: () => freepbx("schemas"),
+    schema: async (name) => (await freepbx("schema", { json: { name } })).schema,
+    generate: (config) => freepbx("generate", { json: config }),
+    parse: async (file) => freepbx("parse", { json: { name: file.name, content: await file.text() } }),
+    files: () => freepbx("files"),
+    read: (name) => freepbx("read", { json: { name } }),
+    write: (filename, config) => freepbx("write", { json: { ...config, filename } }),
+    wallpaper: (file) => freepbx("wallpaper", { form: fileForm(file) }),
+    endpoints: () => freepbx("endpoints"),
+    addEndpoint: (ep) => freepbx("addendpoint", { json: ep }),
+    updateEndpoint: (mac, ep) => freepbx("updateendpoint", { json: { ...ep, old_mac: mac } }),
+    deleteEndpoint: (mac) => freepbx("deleteendpoint", { json: { mac } }),
+    fetchMac: (ip) => freepbx("fetchmac", { json: { ip } }),
+    reboot: (ip, password) => freepbx("reboot", { json: { ip, password } }),
+    extensions: () => freepbx("extensions"),
+    extension: (id) => freepbx("extension", { json: { extension: id } }),
+};
+
+const server = inFreepbx ? freepbxServer : dockerServer;
 
 // --- Schémas et clés ---------------------------------------------------------
 
@@ -138,6 +205,7 @@ function datalistFor(values) {
 
 function makeSelect(options, value, onChange) {
     const select = document.createElement("select");
+    select.className = "form-control";
     const opts = normalizeOptions(options);
     if (value !== "" && !opts.some((o) => String(o.value) === value)) {
         opts.push({ value, label: `${value} (custom)` });
@@ -150,6 +218,7 @@ function makeSelect(options, value, onChange) {
 
 function makeInput(type, value, onChange, { suggestions, placeholder } = {}) {
     const input = document.createElement("input");
+    input.className = "form-control";
     input.type = type === "password" ? "password" : "text";
     input.autocomplete = type === "password" ? "new-password" : "off";
     input.value = value;
@@ -161,6 +230,7 @@ function makeInput(type, value, onChange, { suggestions, placeholder } = {}) {
 
 function setValue(key, value) {
     state.values[key] = value;
+    state.dirty = true;
     scheduleBadges();
 }
 
@@ -180,7 +250,7 @@ function fieldControl(setting, key) {
 
 function renderField(setting, key) {
     const field = document.createElement("label");
-    field.className = "field";
+    field.className = "field element-container";
     field.dataset.search = `${setting.label} ${key}`.toLowerCase();
     field.dataset.key = key;
 
@@ -239,12 +309,14 @@ function renderLines() {
     for (let n = 1; n <= lineCount(); n++) {
         const b = document.createElement("button");
         b.type = "button";
+        b.className = "btn btn-default btn-sm";
         b.textContent = `Line ${n}`;
         b.dataset.line = n;
         b.classList.toggle("active", n === currentLine);
         b.addEventListener("click", () => { currentLine = n; renderLines(); applyFilter(); });
         chips.append(b);
     }
+    if (inFreepbx) $("#fill-line").textContent = `Fill Line ${currentLine}`;
     renderSections(state.generic.line_settings || [], $("#line-fields"), (s) => lineKey(s, currentLine));
     updateBadges();
 }
@@ -267,6 +339,7 @@ function renderKeys() {
     for (const g of groups) {
         const b = document.createElement("button");
         b.type = "button";
+        b.className = "btn btn-default btn-sm";
         b.textContent = g.label;
         b.dataset.group = g.id;
         b.classList.toggle("active", g.id === currentGroup);
@@ -340,7 +413,7 @@ function updateBadges() {
     for (let n = 1; n <= lineCount(); n++) {
         const used = (state.generic.line_settings || []).some((s) => isSet(lineKey(s, n)));
         if (used) lines++;
-        const chip = document.querySelector(`#line-chips [data-line="${n}"]`);
+        const chip = root.querySelector(`#line-chips [data-line="${n}"]`);
         if (chip) chip.classList.toggle("has-data", used);
     }
     setBadge($("#badge-lines"), lines);
@@ -350,12 +423,12 @@ function updateBadges() {
         let used = 0;
         for (let n = 1; n <= g.count; n++) if (rowConfigured(g, n)) used++;
         keys += used;
-        const chip = document.querySelector(`#key-group-chips [data-group="${g.id}"]`);
+        const chip = root.querySelector(`#key-group-chips [data-group="${g.id}"]`);
         if (chip) chip.dataset.count = used || "";
     }
     setBadge($("#badge-keys"), keys);
 
-    document.querySelectorAll("details.section").forEach((d) => {
+    root.querySelectorAll("details.section").forEach((d) => {
         const n = [...d.querySelectorAll(".field")].filter((f) => isSet(f.dataset.key)).length;
         setBadge(d.querySelector("summary .badge"), n);
     });
@@ -393,10 +466,10 @@ function buildRawEditor(loaded) {
 
 function applyFilter() {
     const q = $("#field-filter").value.trim().toLowerCase();
-    document.querySelectorAll(".field").forEach((f) => {
+    root.querySelectorAll(".field").forEach((f) => {
         f.hidden = Boolean(q) && !f.dataset.search.includes(q);
     });
-    document.querySelectorAll("details.section").forEach((d) => {
+    root.querySelectorAll("details.section").forEach((d) => {
         const visible = [...d.querySelectorAll(".field")].some((f) => !f.hidden);
         d.hidden = Boolean(q) && !visible;
         if (q && visible) d.open = true;
@@ -405,12 +478,12 @@ function applyFilter() {
 
 async function selectModel(name) {
     $("#model-select").value = name || "";
-    state.modelSchema = name ? await api(`/api/schemas/${encodeURIComponent(name)}`) : null;
+    state.modelSchema = name ? await server.schema(name) : null;
     buildForm();
 }
 
 async function loadSchemas(data) {
-    const res = data || await api("/api/schemas");
+    const res = data || await server.schemas();
     state.generic = res.generic;
     state.models = res.models;
     const select = $("#model-select");
@@ -424,6 +497,8 @@ async function loadSchemas(data) {
 // Applique un fichier .cfg analysé par le serveur (local ou SFTP)
 async function applyParsedConfig(res, origin) {
     state.values = { ...res.data };
+    state.dirty = false;
+    state.openedFile = null;
     await selectModel(res.model || $("#model-select").value);
     buildRawEditor(res.data);
     $("#current-file").value = res.filename;
@@ -449,15 +524,15 @@ function initStudio() {
     $("#model-select").addEventListener("change", (e) =>
         run(null, null, () => selectModel(e.target.value)));
 
-    $("#refresh-schemas").addEventListener("click", (e) => run(e.currentTarget, "Reloading schemas…", async () => {
+    on("#refresh-schemas", "click", (e) => run(e.currentTarget, "Reloading schemas…", async () => {
         await loadSchemas();
         setStatus("JSON schemas reloaded successfully.", "ok");
     }));
 
-    $("#regen-models").addEventListener("click", (e) => {
+    on("#regen-models", "click", (e) => {
         if (!confirm("Delete and regenerate all JSON phone models from the built-in defaults?")) return;
         run(e.currentTarget, "Regenerating models…", async () => {
-            await loadSchemas(await api("/api/schemas/regenerate", { json: {} }));
+            await loadSchemas(await request("/api/schemas/regenerate", { json: {} }));
             setStatus("JSON models regenerated.", "ok");
         });
     });
@@ -465,6 +540,8 @@ function initStudio() {
     $("#new-config").addEventListener("click", () => {
         if (!confirm("Clear every setting of the current configuration?")) return;
         state.values = {};
+        state.dirty = false;
+        state.openedFile = null;
         buildForm();
         buildRawEditor({});
         setStatus("New empty configuration.", "ok");
@@ -484,17 +561,13 @@ function initStudio() {
     $("#load-file").addEventListener("change", (e) => {
         const file = e.target.files[0];
         if (!file) return;
-        const form = new FormData();
-        form.append("file", file);
         run(null, `Parsing ${file.name}…`, async () => {
-            await applyParsedConfig(await api("/api/config/parse", { form }), "local file");
+            await applyParsedConfig(await server.parse(file), "local file");
         }).finally(() => { e.target.value = ""; });
     });
 
     $("#save-file").addEventListener("click", (e) => run(e.currentTarget, null, async () => {
-        const { content } = await api("/api/config/generate", {
-            json: { ...configPayload(), server_ip: $("#ftp-host").value.trim() },
-        });
+        const { content } = await server.generate(configPayload());
         const name = $("#current-file").value.trim() || "macaddress.cfg";
         const url = URL.createObjectURL(new Blob([content], { type: "text/plain" }));
         const a = Object.assign(document.createElement("a"), { href: url, download: name });
@@ -505,87 +578,152 @@ function initStudio() {
         setStatus(`Saved ${name} locally.`, "ok");
     }));
 
-    $("#push-sftp").addEventListener("click", (e) => {
+    $("#write-file").addEventListener("click", (e) => {
         const filename = $("#current-file").value.trim();
-        run(e.currentTarget, `Uploading ${filename}…`, async () => {
-            const res = await api("/api/sftp/upload", { json: { ...sftpCreds(), ...configPayload(), filename } });
-            setStatus(`Provisioned file ${res.filename} updated via SFTP.`, "ok");
+        if (state.files.includes(filename) && filename !== state.openedFile
+            && !confirm(`${filename} already exists and is not the file you opened.\nReplace it with the settings shown here?`)) return;
+        run(e.currentTarget, `Saving ${filename}…`, async () => {
+            const res = await server.write(filename, configPayload());
+            state.openedFile = res.filename;
+            state.dirty = false;
+            if (state.files.length || inFreepbx) await loadFiles();
+            setStatus(`${res.filename} saved on the server${res.backup ? ` (previous version kept as ${res.backup})` : ""}. `
+                + "Reboot the phone to apply it.", "ok");
         });
     });
 
     $("#field-filter").addEventListener("input", applyFilter);
 
-    const tabs = document.querySelectorAll(".tabs button");
+    const tabs = root.querySelectorAll("[data-tab]");
     const showTab = (name) => {
         tabs.forEach((t) => t.classList.toggle("active", t.dataset.tab === name));
-        document.querySelectorAll(".tab-panel").forEach((p) => { p.hidden = p.dataset.panel !== name; });
+        root.querySelectorAll(".tab-panel").forEach((p) => { p.hidden = p.dataset.panel !== name; });
         storageSet("mitel.tab", name);
     };
     tabs.forEach((t) => t.addEventListener("click", () => showTab(t.dataset.tab)));
     const savedTab = storageGet("mitel.tab");
-    if (savedTab && document.querySelector(`.tabs [data-tab="${savedTab}"]`)) showTab(savedTab);
+    if (savedTab && root.querySelector(`[data-tab="${savedTab}"]`)) showTab(savedTab);
 
     buildRawEditor({});
 }
 
-// --- SFTP --------------------------------------------------------------------
+// --- Fichiers du serveur (dossier TFTP du FreePBX, ou SFTP en version Docker) ------
 
-function renderFtpFiles(files) {
+async function openFile(name) {
+    await applyParsedConfig(await server.read(name), "the server");
+    state.openedFile = name;
+    if (inFreepbx) $("#file-select").value = name;
+}
+
+function confirmDiscard() {
+    return !state.dirty || confirm("Discard the changes you have not saved?");
+}
+
+async function loadFiles() {
+    state.files = (await server.files()).files;
+    if (inFreepbx) {
+        $("#file-select").replaceChildren(new Option("— open a file —", ""), ...state.files.map((f) => new Option(f, f)));
+        $("#file-select").value = state.openedFile || "";
+        return;
+    }
     const list = $("#ftp-files");
     list.replaceChildren();
-    state.ftpSelected = null;
-    if (!files.length) {
+    state.fileSelected = null;
+    if (!state.files.length) {
         list.innerHTML = '<li class="placeholder">No .cfg / .txt files found.</li>';
         return;
     }
-    for (const name of files) {
+    for (const name of state.files) {
         const li = document.createElement("li");
         li.textContent = name;
         li.addEventListener("click", () => {
             list.querySelectorAll("li").forEach((x) => x.classList.remove("selected"));
             li.classList.add("selected");
-            state.ftpSelected = name;
+            state.fileSelected = name;
         });
         li.addEventListener("dblclick", () => $("#ftp-download").click());
         list.append(li);
     }
 }
 
-function initSftp() {
-    for (const id of PERSISTED_INPUTS) {
-        const saved = storageGet(`mitel.${id}`);
-        if (saved !== null) $(`#${id}`).value = saved;
-        $(`#${id}`).addEventListener("change", (e) => storageSet(`mitel.${id}`, e.target.value));
+function initFiles() {
+    on("#file-select", "change", (e) => {
+        const name = e.target.value;
+        if (!name || !confirmDiscard()) {
+            e.target.value = state.openedFile || "";
+            return;
+        }
+        run(null, `Opening ${name}…`, () => openFile(name));
+    });
+
+    if (!inFreepbx) {
+        for (const id of PERSISTED_INPUTS) {
+            const saved = storageGet(`mitel.${id}`);
+            if (saved !== null) $(`#${id}`).value = saved;
+            $(`#${id}`).addEventListener("change", (e) => storageSet(`mitel.${id}`, e.target.value));
+        }
     }
 
-    $("#ftp-list").addEventListener("click", (e) => run(e.currentTarget, "Connecting to SFTP…", async () => {
-        const creds = sftpCreds();
-        const { files } = await api("/api/sftp/list", { json: creds });
-        renderFtpFiles(files);
-        setStatus(`Indexed SFTP active configs in ${creds.path}`, "ok");
+    on("#ftp-list", "click", (e) => run(e.currentTarget, "Connecting to SFTP…", async () => {
+        await loadFiles();
+        setStatus(`Indexed SFTP active configs in ${sftpCreds().path}`, "ok");
     }));
 
-    $("#ftp-download").addEventListener("click", (e) => {
-        if (!state.ftpSelected) {
+    on("#ftp-download", "click", (e) => {
+        if (!state.fileSelected) {
             setStatus("Select a file in the SFTP list first.", "error");
             return;
         }
-        run(e.currentTarget, `Downloading ${state.ftpSelected}…`, async () => {
-            const res = await api("/api/sftp/download", { json: { ...sftpCreds(), name: state.ftpSelected } });
-            await applyParsedConfig(res, "SFTP");
-        });
+        run(e.currentTarget, `Downloading ${state.fileSelected}…`, () => openFile(state.fileSelected));
     });
 
     $("#wallpaper-file").addEventListener("change", (e) => {
         const file = e.target.files[0];
         if (!file) return;
-        const form = new FormData();
-        for (const [k, v] of Object.entries(sftpCreds())) form.append(k, v);
-        form.append("file", file);
         run(null, `Optimizing and uploading ${file.name}…`, async () => {
-            const res = await api("/api/sftp/wallpaper", { form });
-            setStatus(`Wallpaper optimized and uploaded as ${res.filename}!`, "ok");
+            const res = await server.wallpaper(file);
+            setStatus(`Wallpaper optimized and saved as ${res.filename}.`, "ok");
         }).finally(() => { e.target.value = ""; });
+    });
+}
+
+// --- Extensions du PBX (module FreePBX uniquement) ---------------------------------
+
+async function loadExtensions() {
+    const { extensions } = await server.extensions();
+    $("#extension-select").replaceChildren(new Option("— select —", ""),
+        ...extensions.map((x) => new Option(`${x.id} — ${x.description}`, x.id)));
+}
+
+function initExtensions() {
+    on("#fill-line", "click", (e) => {
+        const id = $("#extension-select").value;
+        if (!id) {
+            setStatus("Select a PBX extension first.", "error");
+            return;
+        }
+        const n = currentLine;
+        run(e.currentTarget, null, async () => {
+            const { extension: x } = await server.extension(id);
+            // 5060 est le port par défaut des téléphones : on ne l'écrit que s'il est différent
+            const port = x.port && x.port !== 5060 ? String(x.port) : "";
+            Object.assign(state.values, {
+                [`sip line${n} screen name`]: x.name,
+                [`sip line${n} user name`]: x.id,
+                [`sip line${n} display name`]: x.name,
+                [`sip line${n} auth name`]: x.id,
+                [`sip line${n} password`]: x.secret,
+                [`sip line${n} proxy ip`]: x.address,
+                [`sip line${n} proxy port`]: port,
+                [`sip line${n} registrar ip`]: x.address,
+                [`sip line${n} registrar port`]: port,
+            });
+            state.dirty = true;
+            renderLines();
+            applyFilter();
+            if (x.port) setStatus(`Line ${n} filled from extension ${x.id} (${x.name}) on ${x.address}, SIP port ${x.port}.`, "ok");
+            else setStatus(`Line ${n} filled from extension ${x.id}, but its SIP port is unknown: check the port fields.`, "error");
+        });
     });
 }
 
@@ -614,6 +752,13 @@ function renderInventory(endpoints, keepSelectedMac = null) {
             $("#inv-mac").value = ep.mac;
             $("#inv-label").value = ep.label;
             const filename = `${ep.mac.replace(/:/g, "").toUpperCase()}.cfg`;
+            // Dans FreePBX, choisir un poste ouvre directement son fichier
+            if (inFreepbx && state.files.includes(filename)) {
+                if (filename !== state.openedFile && confirmDiscard()) {
+                    run(null, `Opening ${filename}…`, () => openFile(filename));
+                }
+                return;
+            }
             $("#current-file").value = filename;
             const model = modelFromLabel(ep.label);
             if (model && model !== $("#model-select").value) {
@@ -642,16 +787,16 @@ function initInventory() {
             setStatus("Enter an IP address first to fetch the MAC.", "error");
             return;
         }
-        run(e.currentTarget, `Pinging ${ip} to populate ARP table…`, async () => {
-            const { mac } = await api("/api/phone/fetch-mac", { json: { ip } });
+        run(e.currentTarget, `Looking up ${ip}…`, async () => {
+            const { mac } = await server.fetchMac(ip);
             $("#inv-mac").value = mac;
             setStatus(`Success! Discovered MAC: ${mac}`, "ok");
         });
     });
 
     $("#add-endpoint").addEventListener("click", (e) => run(e.currentTarget, null, async () => {
-        const { endpoints } = await api("/api/endpoints", {
-            json: { mac: $("#inv-mac").value, ip: $("#inv-ip").value, label: $("#inv-label").value },
+        const { endpoints } = await server.addEndpoint({
+            mac: $("#inv-mac").value, ip: $("#inv-ip").value, label: $("#inv-label").value,
         });
         renderInventory(endpoints);
         $("#inv-mac").value = "";
@@ -669,10 +814,7 @@ function initInventory() {
         run(e.currentTarget, null, async () => {
             const mac = $("#inv-mac").value.trim().toUpperCase();
             const ip = $("#inv-ip").value.trim();
-            const { endpoints } = await api(`/api/endpoints/${encodeURIComponent(ep.mac)}`, {
-                method: "PUT",
-                json: { mac, ip, label: $("#inv-label").value },
-            });
+            const { endpoints } = await server.updateEndpoint(ep.mac, { mac, ip, label: $("#inv-label").value });
             renderInventory(endpoints, mac);
             setStatus(`Endpoint ${mac} updated (IP ${ip || "none"}).`, "ok");
         });
@@ -682,7 +824,7 @@ function initInventory() {
         const ep = state.inventorySelected;
         if (!ep) return;
         run(e.currentTarget, null, async () => {
-            const { endpoints } = await api(`/api/endpoints/${encodeURIComponent(ep.mac)}`, { method: "DELETE" });
+            const { endpoints } = await server.deleteEndpoint(ep.mac);
             renderInventory(endpoints);
             setStatus("Endpoint removed from inventory.", "ok");
         });
@@ -694,8 +836,8 @@ function initInventory() {
             setStatus("Please select a phone from the inventory to reboot.", "error");
             return;
         }
-        run(e.currentTarget, `Sending URL-encoded XML payload to ${ep.ip}…`, async () => {
-            const { message } = await api("/api/phone/reboot", { json: { ip: ep.ip, password: $("#phone-pass").value } });
+        run(e.currentTarget, `Rebooting ${ep.ip}, this can take up to a minute…`, async () => {
+            const { message } = await server.reboot(ep.ip, $("#phone-pass").value);
             setStatus(message, "ok");
         });
     });
@@ -703,13 +845,22 @@ function initInventory() {
 
 // --- Démarrage ---------------------------------------------------------------
 
-document.addEventListener("DOMContentLoaded", () => {
+function start() {
     initStudio();
-    initSftp();
+    initFiles();
+    initExtensions();
     initInventory();
     run(null, "Loading…", async () => {
         await loadSchemas();
-        renderInventory((await api("/api/endpoints")).endpoints);
+        renderInventory((await server.endpoints()).endpoints);
+        if (inFreepbx) {
+            await loadExtensions();
+            await loadFiles();
+        }
         setStatus("Ready");
     });
-});
+}
+
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+else start();
+})();

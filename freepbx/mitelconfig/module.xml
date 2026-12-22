@@ -1,0 +1,24 @@
+<module>
+	<rawname>mitelconfig</rawname>
+	<name>Mitel Config Manager</name>
+	<version>17.0.2</version>
+	<publisher>Axel Polentes</publisher>
+	<license>GPLv3+</license>
+	<licenselink>http://www.gnu.org/licenses/gpl-3.0.txt</licenselink>
+	<category>Connectivity</category>
+	<description>Edit and deploy provisioning files for Mitel 6863i, 6867i and 6920 phones.</description>
+	<changelog>
+		*17.0.2* FreePBX look, files opened from the phone list, interface shared with the Docker version
+		*17.0.1* First release
+	</changelog>
+	<menuitems>
+		<mitelconfig>Mitel Config Manager</mitelconfig>
+	</menuitems>
+	<depends>
+		<version>17.0.1</version>
+		<module>core</module>
+	</depends>
+	<supported>
+		<version>17.0</version>
+	</supported>
+</module>

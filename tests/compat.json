@@ -1,0 +1,16 @@
+{
+  "parse": [
+    {"name": "08000FB89D2F.cfg", "text": "# c\ntime zone name: CET-1CEST,M3.5.0,M10.5.0\nhardkey1 type: hold\nsip line1 password: \"a#b\" # x\nempty:\n",
+     "data": {"time zone name": "FR-Paris", "hardkey1 type": "hold", "sip line1 password": "\"a#b\"", "empty": ""}, "model": "6920", "warnings": 1},
+    {"name": "x.cfg", "text": "time zone name: Europe/Paris\r\nprgkey1 type: blf\r\n",
+     "data": {"time zone name": "FR-Paris", "prgkey1 type": "blf"}, "model": "6863i", "warnings": 1},
+    {"name": "x.cfg", "text": "topsoftkey1 value: sip:17@10.0.0.1:5060\ntime zone name: Nowhere\n",
+     "data": {"topsoftkey1 value": "sip:17@10.0.0.1:5060", "time zone name": "Nowhere"}, "model": "6867i", "warnings": 1},
+    {"name": "x.cfg", "text": "dhcp: 1\n", "data": {"dhcp": "1"}, "model": null, "warnings": 0}
+  ],
+  "generate": [
+    {"values": {"dhcp": "1", "ip": "", "directory 1": "d.csv", "background image": "f.png", "screen saver background image": "https://x/y.png"},
+     "raw": "# note\n[CUSTOM] a key: b\n[CUSTOM]\nignored: 1\n", "host": "10.0.0.1",
+     "text": "# Provisioning Profile\ndhcp: 1\ndirectory 1: tftp://10.0.0.1/d.csv\nbackground image: http://10.0.0.1/f.png\nscreen saver background image: https://x/y.png\n\n# Custom / Unmapped Settings\na key: b\n"}
+  ]
+}

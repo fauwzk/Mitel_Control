@@ -1,0 +1,524 @@
+{
+ "model": "6867i",
+ "description": "Mitel 6867i — 6 top softkeys (20 functions), 4 bottom softkeys (18 functions), up to 3 M680i/M685i expansion modules",
+ "lines": 24,
+ "settings": [
+  {
+   "key": "background image",
+   "label": "Idle screen background image",
+   "type": "string",
+   "help": "320x240 JPG/PNG. A bare filename is prefixed with http://<PBX address>/",
+   "section": "Display"
+  },
+  {
+   "key": "use color avatars",
+   "label": "Color avatars",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Disabled"
+    },
+    {
+     "value": "1",
+     "label": "1 — Enabled"
+    }
+   ],
+   "section": "Display"
+  },
+  {
+   "key": "idle screen mode",
+   "label": "Idle screen layout",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Primary (large clock)"
+    },
+    {
+     "value": "1",
+     "label": "1 — Secondary (2 names)"
+    }
+   ],
+   "default": "0",
+   "section": "Display"
+  },
+  {
+   "key": "idle screen font color",
+   "label": "Idle screen font color",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "blue",
+     "label": "blue"
+    },
+    {
+     "value": "white",
+     "label": "white"
+    },
+    {
+     "value": "black",
+     "label": "black"
+    }
+   ],
+   "default": "blue",
+   "section": "Display"
+  },
+  {
+   "key": "backlight mode",
+   "label": "Backlight mode",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "1",
+     "label": "1 — Auto"
+    }
+   ],
+   "default": "1",
+   "section": "Display"
+  },
+  {
+   "key": "bl on time",
+   "label": "Backlight on time (seconds)",
+   "type": "string",
+   "default": "600",
+   "help": "1-36000",
+   "section": "Display"
+  },
+  {
+   "key": "brightness level",
+   "label": "Brightness (active)",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "1",
+     "label": "1"
+    },
+    {
+     "value": "2",
+     "label": "2"
+    },
+    {
+     "value": "3",
+     "label": "3"
+    },
+    {
+     "value": "4",
+     "label": "4"
+    },
+    {
+     "value": "5",
+     "label": "5"
+    }
+   ],
+   "default": "3",
+   "section": "Display"
+  },
+  {
+   "key": "inactivity brightness level",
+   "label": "Brightness (inactive, 0 = black)",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0"
+    },
+    {
+     "value": "1",
+     "label": "1"
+    },
+    {
+     "value": "2",
+     "label": "2"
+    },
+    {
+     "value": "3",
+     "label": "3"
+    },
+    {
+     "value": "4",
+     "label": "4"
+    }
+   ],
+   "default": "1",
+   "section": "Display"
+  },
+  {
+   "key": "screen save time",
+   "label": "Screen saver delay (seconds)",
+   "type": "string",
+   "default": "1800",
+   "help": "1-14400",
+   "section": "Screen saver"
+  },
+  {
+   "key": "screen saver background image",
+   "label": "Screen saver image",
+   "type": "string",
+   "help": "320x240 JPG/PNG. A bare filename is prefixed with http://<PBX address>/",
+   "section": "Screen saver"
+  },
+  {
+   "key": "screen saver refresh timer",
+   "label": "Screen saver image refresh (minutes)",
+   "type": "string",
+   "section": "Screen saver"
+  },
+  {
+   "key": "collapsed softkey screen",
+   "label": "Collapse unused softkeys",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Disabled"
+    },
+    {
+     "value": "1",
+     "label": "1 — Enabled"
+    }
+   ],
+   "default": "1",
+   "section": "Softkey display"
+  },
+  {
+   "key": "collapsed more softkey screen",
+   "label": "Remove \"More\" key when not needed",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Disabled"
+    },
+    {
+     "value": "1",
+     "label": "1 — Enabled"
+    }
+   ],
+   "default": "0",
+   "section": "Softkey display"
+  },
+  {
+   "key": "collapsed context user softkey screen",
+   "label": "Collapse user softkeys in call states",
+   "type": "choice",
+   "options": [
+    {
+     "value": "",
+     "label": "— not set —"
+    },
+    {
+     "value": "0",
+     "label": "0 — Disabled"
+    },
+    {
+     "value": "1",
+     "label": "1 — Enabled"
+    }
+   ],
+   "default": "0",
+   "section": "Softkey display"
+  }
+ ],
+ "key_groups": [
+  {
+   "id": "topsoftkey",
+   "label": "Top softkeys",
+   "pattern": "topsoftkey{n}",
+   "count": 20,
+   "fields": [
+    "type",
+    "label",
+    "value",
+    "line",
+    "locked"
+   ],
+   "types": [
+    "none",
+    "line",
+    "speeddial",
+    "dnd",
+    "blf",
+    "list",
+    "acd",
+    "xml",
+    "flash",
+    "spre",
+    "callforward",
+    "park",
+    "pickup",
+    "blfxfer",
+    "speeddialxfer",
+    "speeddialconf",
+    "speeddialmwi",
+    "lcr",
+    "directory",
+    "filter",
+    "callers",
+    "redial",
+    "conf",
+    "xfer",
+    "icom",
+    "services",
+    "phonelock",
+    "paging",
+    "hotdesklogin",
+    "discreetringing",
+    "callhistory",
+    "callcenter",
+    "mystatus",
+    "contacts",
+    "favorite",
+    "empty"
+   ]
+  },
+  {
+   "id": "softkey",
+   "label": "Bottom softkeys",
+   "pattern": "softkey{n}",
+   "count": 18,
+   "fields": [
+    "type",
+    "label",
+    "value",
+    "line",
+    "states",
+    "locked"
+   ],
+   "types": [
+    "none",
+    "speeddial",
+    "dnd",
+    "xml",
+    "flash",
+    "spre",
+    "park",
+    "pickup",
+    "lcr",
+    "callforward",
+    "speeddialxfer",
+    "speeddialconf",
+    "directory",
+    "filter",
+    "callers",
+    "redial",
+    "conf",
+    "xfer",
+    "icom",
+    "phonelock",
+    "paging",
+    "hotdesklogin",
+    "discreetringing",
+    "callhistory",
+    "callcenter",
+    "contacts",
+    "empty"
+   ]
+  },
+  {
+   "id": "pnhkeypad",
+   "label": "Press-and-hold keypad speeddials",
+   "pattern": "pnhkeypad{n}",
+   "count": 9,
+   "fields": [
+    "value",
+    "line",
+    "locked"
+   ],
+   "names": {
+    "1": "Keypad 1",
+    "2": "Keypad 2",
+    "3": "Keypad 3",
+    "4": "Keypad 4",
+    "5": "Keypad 5",
+    "6": "Keypad 6",
+    "7": "Keypad 7",
+    "8": "Keypad 8",
+    "9": "Keypad 9"
+   }
+  },
+  {
+   "id": "expmod1",
+   "label": "Expansion module 1 (M680i: keys 1-16 / M685i: keys 1-84)",
+   "pattern": "expmod1 key{n}",
+   "count": 84,
+   "fields": [
+    "type",
+    "label",
+    "value",
+    "line",
+    "locked"
+   ],
+   "types": [
+    "none",
+    "line",
+    "speeddial",
+    "dnd",
+    "blf",
+    "list",
+    "acd",
+    "xml",
+    "flash",
+    "spre",
+    "park",
+    "pickup",
+    "lcr",
+    "callforward",
+    "blfxfer",
+    "speeddialxfer",
+    "speeddialconf",
+    "speeddialmwi",
+    "directory",
+    "filter",
+    "callers",
+    "redial",
+    "conf",
+    "xfer",
+    "icom",
+    "services",
+    "phonelock",
+    "paging",
+    "save",
+    "delete",
+    "hotdesklogin",
+    "discreetringing",
+    "callhistory",
+    "callcenter",
+    "empty"
+   ]
+  },
+  {
+   "id": "expmod2",
+   "label": "Expansion module 2 (M680i: keys 1-16 / M685i: keys 1-84)",
+   "pattern": "expmod2 key{n}",
+   "count": 84,
+   "fields": [
+    "type",
+    "label",
+    "value",
+    "line",
+    "locked"
+   ],
+   "types": [
+    "none",
+    "line",
+    "speeddial",
+    "dnd",
+    "blf",
+    "list",
+    "acd",
+    "xml",
+    "flash",
+    "spre",
+    "park",
+    "pickup",
+    "lcr",
+    "callforward",
+    "blfxfer",
+    "speeddialxfer",
+    "speeddialconf",
+    "speeddialmwi",
+    "directory",
+    "filter",
+    "callers",
+    "redial",
+    "conf",
+    "xfer",
+    "icom",
+    "services",
+    "phonelock",
+    "paging",
+    "save",
+    "delete",
+    "hotdesklogin",
+    "discreetringing",
+    "callhistory",
+    "callcenter",
+    "empty"
+   ]
+  },
+  {
+   "id": "expmod3",
+   "label": "Expansion module 3 (M680i: keys 1-16 / M685i: keys 1-84)",
+   "pattern": "expmod3 key{n}",
+   "count": 84,
+   "fields": [
+    "type",
+    "label",
+    "value",
+    "line",
+    "locked"
+   ],
+   "types": [
+    "none",
+    "line",
+    "speeddial",
+    "dnd",
+    "blf",
+    "list",
+    "acd",
+    "xml",
+    "flash",
+    "spre",
+    "park",
+    "pickup",
+    "lcr",
+    "callforward",
+    "blfxfer",
+    "speeddialxfer",
+    "speeddialconf",
+    "speeddialmwi",
+    "directory",
+    "filter",
+    "callers",
+    "redial",
+    "conf",
+    "xfer",
+    "icom",
+    "services",
+    "phonelock",
+    "paging",
+    "save",
+    "delete",
+    "hotdesklogin",
+    "discreetringing",
+    "callhistory",
+    "callcenter",
+    "empty"
+   ]
+  }
+ ],
+ "version": 3
+}

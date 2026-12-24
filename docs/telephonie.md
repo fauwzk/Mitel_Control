@@ -40,8 +40,10 @@ Versions relevées sur les appareils le 22 décembre 2026.
 | FreePBX | FreePBX (framework) | 17.0.35 |
 | FreePBX | Asterisk | 22.12.0 |
 | FreePBX | PHP | 8.2.37 |
-| FreePBX | Module Mitel Control | 17.0.4 |
+| FreePBX | Module Mitel Control | 17.0.5 |
 | FreePBX | Agent Zabbix | 6.0.14 |
+| fets-fusionpbx | FusionPBX | 5.6 |
+| fets-fusionpbx | FreeSWITCH | 1.11.5 |
 | fets-host | Debian | 12 |
 | fets-host | Docker | 29.10.2 |
 | fets-host | Zabbix | 7.0.33 |
@@ -50,7 +52,7 @@ Versions relevées sur les appareils le 22 décembre 2026.
 | fets-host | faster-whisper (voix) | 1.2.1 |
 | fets-host | Mitel Control | commit 63379ee |
 
-Le FreePBX a 4 cœurs et 6 Go de mémoire, fets-host 6 cœurs, 6 Go de mémoire et 11 Go de disque.
+Le FreePBX a 4 cœurs et 6 Go de mémoire, fets-host 6 cœurs, 4 Go de mémoire et 11 Go de disque.
 
 ## Numéros
 
@@ -62,12 +64,12 @@ Le 10 fait sonner la maison pendant 20 secondes : postes 11, 13, 14, 15, 16 et 1
 | 11 | Tour | Oui |
 | 12 | iPhone | Oui |
 | 13 | Sangoma, petite chambre | Oui |
-| 14 | DECT, petite chambre | Non |
+| 14 | DECT, petite chambre | Oui |
 | 15 | Mitel 6863i | Oui |
 | 16 | Mitel 6867i | Oui |
 | 17 | Mitel 6920 | Oui |
 | 20 | Poste de test | Non |
-| 91, 92, 93 | Prises analogiques du SPA8800 (93 : fax) | Non |
+| 91 | Prise analogique 2 du SPA8800 | Non |
 | 1000 | Modem | Non |
 
 Composer le 19 ouvre les messages de la ligne fixe, sans code, depuis un poste de la maison. Un appel de la ligne fixe vers le 10 sans réponse arrive aussi dans la boîte 19 ; un appel interne ou Discord arrive dans la boîte 13.
@@ -79,7 +81,30 @@ Pour appeler vers l’extérieur, composer un préfixe puis le numéro :
 | 9 | Ligne fixe Orange |
 | 7 | Discord (71050 : Home Lab, 71234 : Zeub) |
 | 90 | Prise analogique 1 du SPA8800 |
+| 30x | Postes du FusionPBX (301 à 307) |
 | 70, 71, 72 | Parquer un appel, puis le reprendre en place 71 ou 72 |
+
+### FusionPBX
+
+Un deuxième standard, FusionPBX (10.19.13.20), sert aux essais. Il est relié au FreePBX par un trunk.
+
+| Numéro | Appareil | Messagerie |
+| --- | --- | --- |
+| 301 | DECT, ligne 2 | Oui |
+| 303 | Prise analogique 3 du SPA8800 | Non |
+| 304 | Prise analogique 4 du SPA8800 | Non |
+| 305 | Mitel 6863i, ligne 2 | Oui |
+| 306 | Mitel 6867i, ligne 2 | Oui |
+| 307 | Mitel 6920, ligne 2 | Oui |
+
+Depuis un poste FusionPBX :
+
+- **Postes du FreePBX :** 10 à 17, et \*60 pour l’horloge.
+- **Discord :** 7 puis les quatre chiffres du salon.
+- **Ligne fixe :** 9 puis le numéro, un seul appel à la fois. Les 08, les numéros courts (sauf urgences) et l’international sont refusés.
+- **Messagerie :** \*97, avec des voix françaises. Elle est séparée de celle du FreePBX.
+
+Pour changer de ligne sur le 6920 : flèche droite depuis l’accueil, choisir la ligne avec haut ou bas, puis flèche gauche.
 
 ## Codes et touches
 
@@ -150,6 +175,7 @@ Sans choix ou sans réponse à l’accueil, l’appel va au répondeur. La nuit,
 | 5 | Radios et AirPlay |
 | 6 | Écouter la liste des codes étoile |
 | 7 | Écouter la liste des postes |
+| 8 | Demander un poste FusionPBX (300 à 309), puis l’appeler |
 | 0 | Revenir en arrière |
 | Numéro de poste | Appeler ce poste directement |
 

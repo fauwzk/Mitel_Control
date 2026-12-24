@@ -1,8 +1,9 @@
 #!/usr/bin/python3 -I
 """Sur le FreePBX : fait sonner les téléphones quand un AirPlay commence. Rien en mode nuit,
 ni si un téléphone écoute déjà. Tient aussi à jour le voyant de la touche AirPlay
-(Custom:AIRPLAY : occupé sans musique, libre quand il y en a)."""
-import datetime, os, shutil, subprocess, tempfile, time, urllib.request, zoneinfo
+(Custom:AIRPLAY : occupé sans musique, libre quand il y en a), et affiche le titre et
+l'artiste sur les téléphones qui écoutent, à la place du nom du correspondant."""
+import datetime, json, os, shutil, subprocess, tempfile, threading, time, urllib.request, zoneinfo
 
 URL = "http://10.19.13.254:8069/evenements"
 APPEL = """Channel: Local/s@airplay-appel/n
@@ -51,6 +52,40 @@ def voyant(musique):
     ast("devstate change Custom:AIRPLAY " + ("NOT_INUSE" if musique else "INUSE"))
 
 
+def afficher():
+    """Toutes les 2 s pendant la musique : met le morceau à l'écran des téléphones qui ne l'ont pas encore."""
+    faits = {}
+    while True:
+        time.sleep(2)
+        if not joue and not faits:
+            continue
+        texte = morceau if joue and morceau else "AirPlay"
+        try:
+            lignes = [l.split("!") for l in ast("core show channels concise").splitlines()]
+            # Ni la ligne fixe ni Discord : le nom ne concerne que les téléphones de la maison
+            canaux = {c[0] for c in lignes if len(c) > 6 and "airplay-hd" in c[6] and not c[0].startswith(("PJSIP/SPA8800", "PJSIP/Discord"))}
+            faits = {c: t for c, t in faits.items() if c in canaux}
+            for c in canaux:
+                if faits.get(c, "AirPlay" if not joue else None) != texte:
+                    ast(f'dialplan set chanvar {c} CONNECTEDLINE(name-charset,i) utf8')
+                    ast(f'dialplan set chanvar {c} CONNECTEDLINE(num,i) *884')
+                    ast(f'dialplan set chanvar {c} CONNECTEDLINE(name) "{texte}"')
+                faits[c] = texte
+            if not joue:
+                faits = {}
+        except (OSError, subprocess.SubprocessError) as e:
+            print(f"affichage : {e}", flush=True)
+
+
+def lisible(infos):
+    """« Titre - Artiste », sans les caractères que la console d'Asterisk interprète."""
+    parties = [infos.get("titre", ""), infos.get("artiste", "")]
+    texte = " - ".join(p for p in parties if p).replace('"', "'")
+    return "".join(x for x in texte if x.isprintable() and x not in '\\;<>')[:80].strip()
+
+
+joue, morceau = False, ""
+threading.Thread(target=afficher, daemon=True).start()
 while True:
     try:
         with urllib.request.urlopen(URL, timeout=60) as r:
@@ -59,8 +94,12 @@ while True:
                 if ligne == b"debut":
                     appeler()
                 elif ligne in (b"musique", b"silence"):
-                    voyant(ligne == b"musique")
-    except OSError as e:
+                    joue = ligne == b"musique"
+                    voyant(joue)
+                elif ligne.startswith(b"titre "):
+                    morceau = lisible(json.loads(ligne[6:]))
+    except (OSError, ValueError) as e:
         print(f"relais injoignable : {e}", flush=True)
+    joue = False
     voyant(False)
     time.sleep(10)

@@ -11,7 +11,7 @@ Tout passe par un FreePBX 17 qui relie six téléphones, la ligne fixe Orange et
 | FreePBX (Asterisk 22, conteneur Proxmox) | [10.19.13.1](http://10.19.13.1/admin) | Standard, menus vocaux, annuaire, fichiers des Mitel (TFTP) |
 | SPA8800 | 10.19.13.2 | Passerelle de la ligne fixe (Line 1) et prises analogiques |
 | Switch HP | 10.19.13.3 | Réseau et alimentation des téléphones |
-| A5000 | 10.19.13.5 | Ancien standard, éteint |
+| A5000 | 10.19.13.5 | Ancien standard, éteint ; ses lignes 213 et 214 sont désactivées |
 | Mitel 6867i | 10.19.13.10 | Poste 16 |
 | Mitel 6863i | 10.19.13.11 | Poste 15 |
 | Yealink W70B | 10.19.13.12 | Base DECT, poste 14 |
@@ -108,6 +108,8 @@ Les renvois et la messagerie sont exclus du menu privé pour limiter les dégât
 
 ### Touches des Mitel
 
+- **DECT :** ses réglages (annonces, annuaire, heure, langue, son) viennent de `yealink/w70b.cfg`, relu toutes les heures. Il décroche seul pour les annonces grâce à `account.1.auto_external_intercom = 2`, avec un seul combiné associé à la ligne.
+- **Mitel :** ils relisent leur fichier chaque nuit vers 4 h (`auto resync mode: 1`).
 - **6920 et 6867i :** lignes Discord et Fixe, voyants des autres postes, DND, Météo, PC, Parquer, places 71 et 72, Interphone, trois radios, Nuit, Annonce, AirPlay, et Annuaire en bas de l’écran. Le 6867i a aussi Messages (\*97), Journal et Bis en bas de l’écran.
 - **6863i :** voyants des postes 17 et 14, et DND. Ses trois touches sont prises.
 - **Voyant AirPlay :** libre quand une musique est disponible, occupé sinon. Il marche sur tout téléphone avec une touche BLF réglée sur \*884.
@@ -156,12 +158,22 @@ Dans tous les sous-menus, 0 revient d’un cran : de la musique au menu des radi
 
 Pour envoyer de la musique, choisir « Téléphones » dans le menu AirPlay de l’iPhone. Le volume se règle sur le téléphone.
 
+- **Titre à l’écran :** le téléphone qui écoute affiche « Titre - Artiste », mis à jour à chaque morceau. Les Mitel ont besoin de `sip update callerid: 1` dans leur fichier.
 - **Appel automatique :** quand la musique commence, les postes 11 et 13 à 17 sonnent 25 secondes. Le premier qui décroche écoute.
 - **Pas d’appel :** en mode nuit, si un téléphone écoute déjà, ou après une pause de moins de 5 minutes.
 - **Écouter plus tard :** \*884, ou touche 4 du menu des radios. Plusieurs postes peuvent écouter ensemble.
 - **Radios :** 1Power, Nostalgie et Klassiks, par \*880 ou en direct. Elles servent aussi de musique d’attente.
 
 Les Mitel reçoivent le son sans compression (L16, 16 kHz mono). Le DECT et le Sangoma utilisent le G722. Cette limite vient des téléphones : au-delà, il faut une enceinte.
+
+## Photos des contacts
+
+Le 6867i, le 6920 et le Sangoma demandent une image selon le numéro : `http://10.19.13.1/photos/<numéro>.png` (PNG 150 x 150, réseau local seulement). Un numéro extérieur sans photo affiche « Ligne fixe ».
+
+- **Fichiers :** `/var/lib/photos-contacts` sur le FreePBX, servis par `photos/photos.conf`.
+- **Refaire les images :** `python photos/photos.py photos.tar` sous Windows, puis extraire l’archive dans ce dossier.
+- **Ajouter quelqu’un :** déposer une image nommée d’après son numéro, par exemple `0612345678.png`.
+- **Réglage des téléphones :** `image server uri` sur les Mitel, `P23280` sur le Sangoma. L’End Point Manager remet l’ancienne adresse si on régénère le fichier du Sangoma.
 
 ## Annuaire
 

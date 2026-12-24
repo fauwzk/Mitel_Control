@@ -2,11 +2,13 @@
 
 /musique     son continu (WAV 44,1 kHz stéréo) : la musique, ou une annonce quand rien ne joue
 /evenements  « musique » ou « silence » à chaque changement (et à la connexion),
-             « debut » quand la musique commence après une vraie pause
+             « debut » quand la musique commence après une vraie pause,
+             « titre {...} » (JSON : titre, artiste) à chaque nouveau morceau
 """
-import http.server, os, queue, struct, threading, time, wave
+import base64, http.server, json, os, queue, re, struct, threading, time, wave
 
 FIFO = "/flux/audio"
+INFOS = "/flux/infos"           # métadonnées de shairport-sync
 CLIENTS = set(os.environ.get("CLIENTS", "").split(",")) | {"127.0.0.1"}
 PORT = 8069
 PAS = 0.05                      # secondes par bloc
@@ -21,6 +23,7 @@ with wave.open("/app/attente.wav") as w:
 
 auditeurs, guetteurs, verrou = set(), set(), threading.Lock()
 etat = b"silence\n"
+titre = b""
 
 
 def diffuser(files, donnee):
@@ -36,7 +39,6 @@ def lire():
     global etat
     if not os.path.exists(FIFO):
         os.mkfifo(FIFO)
-    os.chmod("/flux", 0o777)
     os.chmod(FIFO, 0o666)
     fd = os.open(FIFO, os.O_RDWR | os.O_NONBLOCK)   # O_RDWR : jamais de fin de fichier
     tampon, joue, dernier, signale, recu, pos = bytearray(), False, 0.0, False, 0, 0
@@ -80,6 +82,39 @@ def lire():
         time.sleep(max(0, suivant - time.monotonic()))
 
 
+def lire_infos():
+    """Titre (minm) et artiste (asar), envoyés entre « mdst » et « mden » à chaque morceau."""
+    global titre
+    if not os.path.exists(INFOS):
+        os.mkfifo(INFOS)
+    os.chmod(INFOS, 0o666)
+    fd = os.open(INFOS, os.O_RDWR)                  # O_RDWR : jamais de fin de fichier
+    tampon, morceau = b"", {}
+    while True:
+        tampon += os.read(fd, 65536)
+        while b"</item>" in tampon:
+            item, tampon = tampon.split(b"</item>", 1)
+            code = re.search(rb"<code>([0-9a-f]{8})</code>", item)
+            if not code:
+                continue
+            code = bytes.fromhex(code[1].decode())
+            if code == b"mdst":
+                morceau = {}
+            elif code in (b"minm", b"asar"):
+                d = re.search(rb"<data[^>]*>([^<]*)", item)
+                try:
+                    texte = base64.b64decode(d[1]).decode("utf8", "replace") if d else ""
+                except ValueError:
+                    texte = ""
+                morceau["titre" if code == b"minm" else "artiste"] = " ".join(texte.split())[:120]
+            elif code == b"mden" and any(morceau.values()):
+                nouveau = b"titre " + json.dumps(morceau).encode() + b"\n"
+                if nouveau != titre:
+                    titre = nouveau
+                    diffuser(guetteurs, titre)
+        tampon = tampon[-1000000:]
+
+
 class Page(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         if self.client_address[0] not in CLIENTS:
@@ -98,6 +133,8 @@ class Page(http.server.BaseHTTPRequestHandler):
             files.add(f)
             if not musique:
                 f.put_nowait(etat)
+                if titre and etat == b"musique\n":
+                    f.put_nowait(titre)
         try:
             while f in files:
                 try:
@@ -115,12 +152,14 @@ class Page(http.server.BaseHTTPRequestHandler):
         pass
 
 
-def surveiller():
+def surveiller(lecture):
     try:
-        lire()
+        lecture()
     finally:
         os._exit(1)             # Docker relance le conteneur
 
 
-threading.Thread(target=surveiller, daemon=True).start()
+os.chmod("/flux", 0o777)
+for lecture in (lire, lire_infos):
+    threading.Thread(target=surveiller, args=(lecture,), daemon=True).start()
 http.server.ThreadingHTTPServer(("", PORT), Page).serve_forever()

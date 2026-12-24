@@ -21,9 +21,10 @@ def ast(commande):
 
 
 def nuit():
-    """Même règle que le mode nuit de la ligne fixe : 23 h - 7 h, sauf si *271 l'a changé."""
+    """Même règle que le mode nuit de la ligne fixe : 23 h - 7 h, sauf si *271 l'a changé.
+    Couper le mode nuit avec *272 (« false_sticky ») ne concerne que la ligne fixe."""
     force = ast("database get TC 1").replace("Value:", "").strip()
-    if force.startswith(("true", "false")):
+    if force.startswith("true") or force == "false":
         return force.startswith("true")
     h = datetime.datetime.now(zoneinfo.ZoneInfo("Europe/Paris")).hour
     return h >= 23 or h < 7

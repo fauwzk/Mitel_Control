@@ -114,6 +114,7 @@ Tous les codes marchent depuis un poste de la maison. Le menu privé de la ligne
 | --- | --- | --- |
 | \*102 | Annonce sur tous les téléphones ; Mitel : décrochage automatique | Oui |
 | \*271 | Mode nuit : activer ou couper | Oui |
+| \*272 | Mode nuit de la ligne fixe : couper jusqu’à nouvel ordre, ou remettre en automatique | Oui |
 | \*60 | Horloge parlante : heure, date, puis trois tops (0 pour quitter) | Oui |
 | \*701 | Allumer le PC | Oui |
 | \*702 | Météo | Oui |
@@ -161,7 +162,7 @@ Sans choix ou sans réponse à l’accueil, l’appel va au répondeur. La nuit,
 
 - **Contacts connus :** numéros du groupe « Externes » de Contact Manager. Les numéros masqués passent par le menu silencieux.
 - **Démarchage :** les préfixes officiels sont raccrochés (0162, 0163, 0270, 0271, 0377, 0378, 0424, 0425, 0568, 0569, 0937 à 0939, 09475 à 09479, 0948, 0949).
-- **Mode nuit :** de 23 h à 7 h, heure de Paris. \*271 ou la touche Nuit force l’état jusqu’au changement d’horaire suivant.
+- **Mode nuit :** de 23 h à 7 h, heure de Paris. \*271 ou la touche Nuit force l’état jusqu’au changement d’horaire suivant. \*272 le coupe jusqu’à nouvel ordre, sans faire sonner l’AirPlay la nuit. Les contacts du groupe « Externes » ont toujours l’accueil normal, même la nuit.
 - **Répondeur :** boîte 19, réservée à la ligne fixe. Chaque nouveau message est envoyé en audio sur Discord, comme ceux de la boîte 13.
 - **Appel reçu :** chaque appel de la ligne fixe est annoncé sur Discord, avec le numéro et le nom si c’est un contact. Les numéros de démarchage bloqués ne sont pas annoncés.
 
@@ -269,7 +270,14 @@ cd /root/reconnaissance && docker compose down
 
 ## Supervision
 
-Zabbix surveille le FreePBX, le SPA8800, le switch et les téléphones. Le tableau de bord « Fets » est à l’adresse [10.19.13.254:8068](http://10.19.13.254:8068).
+Zabbix surveille le FreePBX, le FusionPBX, le SPA8800, le switch, les Mitel et la base DECT. Le tableau de bord « Fets » est à l’adresse [10.19.13.254:8068](http://10.19.13.254:8068).
+
+FusionPBX a son agent (port 10050, ouvert pour fets-host seulement) et son relevé (`fusionpbx-etat`). Pour le remettre dans Zabbix s’il en a été retiré (le mot de passe Admin est demandé) :
+
+```bash
+# Sur fets-host
+python3 -I /root/supervision/ajouter-fusionpbx.py
+```
 
 Deux types d’alertes arrivent sur Discord :
 

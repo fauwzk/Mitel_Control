@@ -34,10 +34,11 @@ Ouvrir `http://<serveur>:8067` et se connecter avec `APP_PASSWORD`.
 
 Le bouton « Reboot » essaie successivement :
 
-1. la page *Reset* de l'interface web du téléphone (`/reset.html`, identifiant `admin` + « Phone web password ») ;
-2. la commande XML `Command: Reset` : le téléphone ne l'exécute que si l'IP du serveur figure dans `xml application post list` (onglet Global → *XML & action URIs*).
+1. le signal SIP `check-sync`, envoyé par le FreePBX au poste enregistré à cette adresse. Le téléphone relit ses fichiers et ne redémarre que s'ils ont changé. Aucun mot de passe de téléphone n'est nécessaire. Le module passe par Asterisk ; la version Docker se connecte en SSH avec les identifiants SFTP, dont l'utilisateur doit pouvoir lancer `asterisk -rx` ;
+2. la page *Reset* de l'interface web du téléphone (`/reset.html`, identifiant `admin` + « Phone web password ») ;
+3. la commande XML `Command: Reset` : le téléphone ne l'exécute que si l'IP du serveur figure dans `xml application post list` (onglet Global → *XML & action URIs*).
 
-Chaque méthode est tentée en HTTP puis en HTTPS, et le redémarrage n'est annoncé que si le poste passe réellement hors ligne. En cas d'échec, le message indique ce que chaque tentative a renvoyé.
+Les deux dernières méthodes sont tentées en HTTP puis en HTTPS, et le redémarrage n'est annoncé que si le poste passe réellement hors ligne. En cas d'échec, le message indique ce que chaque tentative a renvoyé.
 
 ## Module FreePBX 17
 

@@ -201,7 +201,8 @@ def fetch_mac():
 @api
 def reboot():
     data = body()
-    return jsonify(message=core.reboot_phone(data.get("ip"), data.get("password", "")))
+    sftp = data.get("sftp") if isinstance(data.get("sftp"), dict) else {}
+    return jsonify(message=core.reboot_phone(data.get("ip"), data.get("password", ""), sftp_creds(sftp)))
 
 
 if __name__ == "__main__":

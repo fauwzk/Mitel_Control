@@ -107,7 +107,8 @@ const dockerServer = {
     updateEndpoint: (mac, ep) => request(`/api/endpoints/${encodeURIComponent(mac)}`, { method: "PUT", json: ep }),
     deleteEndpoint: (mac) => request(`/api/endpoints/${encodeURIComponent(mac)}`, { method: "DELETE" }),
     fetchMac: (ip) => request("/api/phone/fetch-mac", { json: { ip } }),
-    reboot: (ip, password) => request("/api/phone/reboot", { json: { ip, password } }),
+    // Avec la connexion SFTP, le FreePBX prévient lui-même le téléphone
+    reboot: (ip, password) => request("/api/phone/reboot", { json: { ip, password, sftp: sftpCreds() } }),
 };
 
 function freepbx(command, options = { json: {} }) {

@@ -238,7 +238,7 @@ def safe_filename(name):
 # --- SFTP --------------------------------------------------------------------
 
 @contextmanager
-def sftp_session(creds):
+def ssh_transport(creds):
     host = (creds.get("host") or "").strip()
     if not host:
         raise OpError("SFTP host is required.")
@@ -246,13 +246,19 @@ def sftp_session(creds):
     transport = paramiko.Transport(sock)
     try:
         transport.connect(username=creds.get("user", ""), password=creds.get("password", ""))
+        yield transport
+    finally:
+        transport.close()
+
+
+@contextmanager
+def sftp_session(creds):
+    with ssh_transport(creds) as transport:
         sftp = paramiko.SFTPClient.from_transport(transport)
         try:
             yield sftp
         finally:
             sftp.close()
-    finally:
-        transport.close()
 
 
 def sftp_list(creds, path):
@@ -316,6 +322,7 @@ def fetch_mac_from_ip(ip):
 
 REBOOT_XML = '<AastraIPPhoneExecute><ExecuteItem URI="Command: Reset"/></AastraIPPhoneExecute>'
 REBOOT_CONFIRM_SECONDS = 15
+NOTIFY_CONFIRM_SECONDS = 30     # le téléphone relit d'abord ses fichiers
 
 
 class _PhoneDropped(Exception):
@@ -364,13 +371,45 @@ def _wait_offline(ip, seconds=REBOOT_CONFIRM_SECONDS):
     return False
 
 
-def reboot_phone(ip, pwd):
+def asterisk_endpoint(contacts, ip):
+    """Poste enregistré à cette adresse, d'après « pjsip show contacts »."""
+    m = re.search(rf"^\s*Contact:\s+([\w.-]+)/sips?:(?:[^@\s]*@)?{re.escape(ip)}[:;\s]", contacts, re.MULTILINE)
+    return m.group(1) if m else None
+
+
+def notify_phone(creds, ip):
+    """Demande au FreePBX d'envoyer au téléphone le NOTIFY « check-sync ». Renvoie le poste prévenu."""
+    def asterisk(transport, command):
+        channel = transport.open_session(timeout=10)
+        try:
+            channel.settimeout(10)
+            channel.exec_command(f"asterisk -rx '{command}'")
+            output = channel.makefile("r").read().decode("utf-8", errors="replace")
+            if channel.recv_exit_status() != 0:
+                raise OpError("this SSH user cannot run Asterisk commands")
+            return output
+        finally:
+            channel.close()
+
+    with ssh_transport(creds) as transport:
+        endpoint = asterisk_endpoint(asterisk(transport, "pjsip show contacts"), ip)
+        if not endpoint:
+            raise OpError("no extension is registered from this address")
+        output = asterisk(transport, f"pjsip send notify aastra-check-cfg endpoint {endpoint}")
+        if "Sending NOTIFY" not in output:
+            raise OpError(output.strip() or "refused by Asterisk")
+    return endpoint
+
+
+def reboot_phone(ip, pwd, creds=None):
     """Redémarre un poste et vérifie qu'il passe réellement hors ligne.
 
-    1. Page « Reset » de l'interface web (authentification admin, reset.html / resetOption=0).
-    2. Push XML « Command: Reset » : le téléphone ne l'exécute que si l'IP émettrice figure dans
+    1. NOTIFY « check-sync » envoyé par le FreePBX, si la connexion SFTP est renseignée : le téléphone
+       relit ses fichiers, sans mot de passe web, et ne redémarre que s'ils ont changé.
+    2. Page « Reset » de l'interface web (authentification admin, reset.html / resetOption=0).
+    3. Push XML « Command: Reset » : le téléphone ne l'exécute que si l'IP émettrice figure dans
        « xml application post list ».
-    Chaque méthode est tentée en HTTP puis en HTTPS (interface web passée en HTTPS seul).
+    Les méthodes 2 et 3 sont tentées en HTTP puis en HTTPS (interface web passée en HTTPS seul).
     """
     ip = _validate_ip(ip)
     if not _phone_reachable(ip):
@@ -382,6 +421,20 @@ def reboot_phone(ip, pwd):
     ]
     attempts = []
     local_ip = None
+    unchanged = None
+    if creds and creds.get("host") and creds.get("password"):
+        try:
+            endpoint = notify_phone(creds, ip)
+            if _wait_offline(ip, NOTIFY_CONFIRM_SECONDS):
+                return f"{ip} is restarting (confirmed, extension {endpoint} notified by the PBX)."
+            # Le téléphone a relu ses fichiers : il ne redémarre que s'ils ont changé
+            unchanged = (f"{ip} was told by the PBX to reload its files, but it did not restart: nothing new to apply, "
+                         "or it is in a call. To force a restart, enter the phone's web password.")
+            if not pwd:
+                return unchanged
+            attempts.append(f"PBX notify: sent to extension {endpoint} but the phone stayed online")
+        except (OpError, OSError, EOFError, paramiko.SSHException) as e:
+            attempts.append(f"PBX notify: {e or type(e).__name__}")
     for name, path, fields in methods:
         for scheme in ("http", "https"):
             try:
@@ -393,7 +446,10 @@ def reboot_phone(ip, pwd):
                 continue
 
             if status == 401:
-                raise OpError(f"{ip} rejected the admin password (HTTP 401). Check the Phone Web Password.")
+                if unchanged:
+                    return f"{unchanged} The one given was rejected."
+                raise OpError(" ".join([f"{ip} rejected the admin password (HTTP 401). Check the Phone Web Password."]
+                                       + [f"{a}." for a in attempts]))
             if status in (301, 302, 303, 307, 308):
                 attempts.append(f"{name} {scheme}: redirected to {location or '?'}")
                 continue

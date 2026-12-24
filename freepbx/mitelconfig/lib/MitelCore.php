@@ -16,6 +16,7 @@ class MitelCore {
 	private const DIRECTORY_NAME = 'directory.csv';
 	private const REBOOT_XML = '<AastraIPPhoneExecute><ExecuteItem URI="Command: Reset"/></AastraIPPhoneExecute>';
 	private const REBOOT_CONFIRM_SECONDS = 15;
+	private const NOTIFY_CONFIRM_SECONDS = 30; // le téléphone relit d'abord ses fichiers
 
 	// Les Mitel attendent un code de leur annexe A (« FR-Paris »). Le firmware 6.x ignore les
 	// chaînes POSIX (« CET-1CEST,M3.5.0,M10.5.0 ») et reste en UTC : conversion au chargement.
@@ -507,8 +508,8 @@ class MitelCore {
 		return $info;
 	}
 
-	private function waitOffline($ip) {
-		$deadline = microtime(true) + self::REBOOT_CONFIRM_SECONDS;
+	private function waitOffline($ip, $seconds = self::REBOOT_CONFIRM_SECONDS) {
+		$deadline = microtime(true) + $seconds;
 		while (microtime(true) < $deadline) {
 			if (!$this->reachable($ip)) {
 				return true;
@@ -518,13 +519,21 @@ class MitelCore {
 		return false;
 	}
 
+	/** Poste enregistré à cette adresse, d'après « pjsip show contacts ». */
+	public static function asteriskEndpoint($contacts, $ip) {
+		$pattern = '~^\s*Contact:\s+([\w.-]+)/sips?:(?:[^@\s]*@)?' . preg_quote($ip, '~') . '[:;\s]~m';
+		return preg_match($pattern, $contacts, $m) ? $m[1] : null;
+	}
+
 	/**
 	 * Redémarre un poste et vérifie qu'il passe réellement hors ligne.
-	 * 1. Page « Reset » de l'interface web du téléphone.
-	 * 2. Push XML « Command: Reset », accepté seulement si l'IP du PBX figure dans
+	 * 1. NOTIFY « check-sync » envoyé par Asterisk ($notify) : le téléphone relit ses fichiers, sans
+	 *    mot de passe web, et ne redémarre que s'ils ont changé.
+	 * 2. Page « Reset » de l'interface web du téléphone.
+	 * 3. Push XML « Command: Reset », accepté seulement si l'IP du PBX figure dans
 	 *    « xml application post list ».
 	 */
-	public function reboot($ip, $password) {
+	public function reboot($ip, $password, ?callable $notify = null) {
 		$ip = $this->validateIp($ip);
 		if (!$this->reachable($ip)) {
 			throw new OpError("$ip is unreachable from the PBX (ports 80/443). Check the IP and the network route.");
@@ -535,6 +544,24 @@ class MitelCore {
 		];
 		$attempts = [];
 		$localIp = '';
+		$unchanged = null;
+		if ($notify) {
+			try {
+				$endpoint = $notify($ip);
+				if ($this->waitOffline($ip, self::NOTIFY_CONFIRM_SECONDS)) {
+					return "$ip is restarting (confirmed, extension $endpoint notified by the PBX).";
+				}
+				// Le téléphone a relu ses fichiers : il ne redémarre que s'ils ont changé
+				$unchanged = "$ip was told by the PBX to reload its files, but it did not restart: nothing new to apply, "
+					. "or it is in a call. To force a restart, enter the phone's web password.";
+				if ($password === '') {
+					return $unchanged;
+				}
+				$attempts[] = "PBX notify: sent to extension $endpoint but the phone stayed online";
+			} catch (OpError $e) {
+				$attempts[] = "PBX notify: {$e->getMessage()}";
+			}
+		}
 		foreach ($methods as [$name, $path, $fields]) {
 			foreach (['http', 'https'] as $scheme) {
 				try {
@@ -546,7 +573,11 @@ class MitelCore {
 					continue;
 				}
 				if ($status === 401) {
-					throw new OpError("$ip rejected the admin password (HTTP 401). Check the Phone Web Password.");
+					if ($unchanged !== null) {
+						return "$unchanged The one given was rejected.";
+					}
+					throw new OpError("$ip rejected the admin password (HTTP 401). Check the Phone Web Password."
+						. implode('', array_map(static fn($a) => " $a.", $attempts)));
 				}
 				if ($status !== 'dropped' && $status >= 300 && $status < 400) {
 					$attempts[] = "$name $scheme: redirected to " . ($location ?: '?');

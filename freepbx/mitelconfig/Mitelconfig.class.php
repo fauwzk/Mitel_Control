@@ -200,9 +200,26 @@ class Mitelconfig extends \FreePBX_Helpers implements \BMO {
 				return ['mac' => $core->fetchMac($str('ip'))];
 			case 'reboot':
 				set_time_limit(120);
-				return ['message' => $core->reboot($str('ip'), $str('password'))];
+				return ['message' => $core->reboot($str('ip'), $str('password'), [$this, 'notifyPhone'])];
 		}
 		throw new OpError('Unknown command.');
+	}
+
+	/** Envoie le NOTIFY « check-sync » au poste enregistré à cette adresse, et renvoie son numéro. */
+	public function notifyPhone($ip) {
+		$astman = $this->FreePBX->astman;
+		if (!$astman || !$astman->connected()) {
+			throw new OpError('Asterisk is not reachable');
+		}
+		$endpoint = MitelCore::asteriskEndpoint($astman->Command('pjsip show contacts')['data'] ?? '', $ip);
+		if ($endpoint === null) {
+			throw new OpError('no extension is registered from this address');
+		}
+		$output = $astman->Command("pjsip send notify aastra-check-cfg endpoint $endpoint")['data'] ?? '';
+		if (strpos($output, 'Sending NOTIFY') === false) {
+			throw new OpError(trim($output) ?: 'refused by Asterisk');
+		}
+		return $endpoint;
 	}
 
 	/**

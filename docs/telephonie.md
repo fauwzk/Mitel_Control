@@ -109,6 +109,7 @@ Les renvois et la messagerie sont exclus du menu privé pour limiter les dégât
 ### Touches des Mitel
 
 - **DECT :** ses réglages (annonces, annuaire, heure, langue, son) viennent de `yealink/w70b.cfg`, relu toutes les heures. Il décroche seul pour les annonces grâce à `account.1.auto_external_intercom = 2`, avec un seul combiné associé à la ligne.
+- **6867i :** la touche physique Annuaire (`hardkey10`) appelle la messagerie `*97` ; l’annuaire reste en bas de l’écran.
 - **Mitel :** ils relisent leur fichier chaque nuit vers 4 h (`auto resync mode: 1`).
 - **6920 et 6867i :** lignes Discord et Fixe, voyants des autres postes, DND, Météo, PC, Parquer, places 71 et 72, Interphone, trois radios, Nuit, Annonce, AirPlay, et Annuaire en bas de l’écran. Le 6867i a aussi Messages (\*97), Journal et Bis en bas de l’écran.
 - **6863i :** voyants des postes 17 et 14, et DND. Ses trois touches sont prises.
@@ -281,7 +282,7 @@ cd /root/airplay && docker compose restart
 cd /root/supervision && docker compose restart
 ```
 
-**Modifier un réglage de Mitel :** changer le poste dans le module Mitel Control du FreePBX, puis redémarrer le téléphone.
+**Modifier un réglage de Mitel :** changer le poste dans le module Mitel Control du FreePBX, puis « Reboot Selected ». En ligne de commande : `asterisk -rx "pjsip send notify aastra-check-cfg endpoint 16"`. Le téléphone ne redémarre que si son fichier a changé ; pour le forcer, donner son mot de passe web.
 
 ## Dépannage
 

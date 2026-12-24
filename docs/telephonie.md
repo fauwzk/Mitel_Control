@@ -108,7 +108,7 @@ Les renvois et la messagerie sont exclus du menu privé pour limiter les dégât
 
 ### Touches des Mitel
 
-- **6920 et 6867i :** lignes Discord et Fixe, voyants des autres postes, DND, Météo, PC, Parquer, places 71 et 72, Interphone, trois radios, Nuit, Annonce, AirPlay, et Annuaire en bas de l’écran.
+- **6920 et 6867i :** lignes Discord et Fixe, voyants des autres postes, DND, Météo, PC, Parquer, places 71 et 72, Interphone, trois radios, Nuit, Annonce, AirPlay, et Annuaire en bas de l’écran. Le 6867i a aussi Messages (\*97), Journal et Bis en bas de l’écran.
 - **6863i :** voyants des postes 17 et 14, et DND. Ses trois touches sont prises.
 - **Voyant AirPlay :** libre quand une musique est disponible, occupé sinon. Il marche sur tout téléphone avec une touche BLF réglée sur \*884.
 

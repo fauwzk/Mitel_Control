@@ -24,6 +24,6 @@ sudo -n /usr/sbin/pppd call "modem$N" >/dev/null 2>&1 &
   done; exit 1
 ) | zenity --progress --pulsate --auto-close --no-cancel --title="Modem" --width=360 2>/dev/null
 if ip -4 -br a show ppp0 2>/dev/null | grep -q peer; then
-  dire "Connecté au $N."
+  [ -n "$SILENCE" ] || dire "Connecté au $N."
 elif [ -e "$XDG_RUNTIME_DIR/modem-fin" ]; then :  # raccroché pendant l'appel
 else modem-raccroche; dire "Pas de connexion au $N. Détails : /var/log/modem.log"; fi

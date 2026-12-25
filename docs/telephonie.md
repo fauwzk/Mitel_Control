@@ -131,7 +131,7 @@ Un conteneur Proxmox à part, fets-modem (10.19.13.253), répond aux modems en S
 - **Un appel à la fois par numéro**, coupé après 30 minutes sans activité.
 - **Depuis l’extérieur :** le modem compose `LIGNE,,,,,9,,CODE#,,9` (un contact) ou `LIGNE,,,,,9,,,9,,CODE#,,9` (un autre numéro). Finir par 99 pour le web d’autrefois. Une virgule vaut environ 2 secondes. Pas encore essayé avec un vrai modem.
 - **Réseau :** seul le 1003 donne accès aux appareils de la maison, par leur adresse IP.
-- **PC d’essai :** une machine virtuelle Debian 13 (Xfce) avec un modem virtuel. Ouvrir son écran avec `modem/pc/ouvrir-pc.ps1`, puis double-cliquer sur Internet (1001), Web d’autrefois (1002) ou Internet et maison (1003). « Raccrocher » termine l’appel. Elle ne démarre pas toute seule avec le Proxmox.
+- **PC d’essai :** une machine virtuelle Debian 13 (Xfce) avec un modem virtuel. Ouvrir son écran avec `modem/pc/ouvrir-pc.ps1`, puis double-cliquer sur Internet (1001), Web d’autrefois (1002) ou Internet et maison (1003). « Raccrocher » termine l’appel. « Chercher un site » et « Choisir l’année » proposent d’appeler le 1002 s’il n’est pas connecté. Elle ne démarre pas toute seule avec le Proxmox.
 
 ## Codes et touches
 

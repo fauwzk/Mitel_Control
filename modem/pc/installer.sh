@@ -2,9 +2,11 @@
 # Installe le modem virtuel et ses icônes sur le PC d'essai (Debian 13, Xfce), depuis ce dossier, en root.
 set -e
 cd "$(dirname "$0")"; U=axel; H=/home/$U
+# gio et son service, pour marquer les icônes comme fiables
+DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends libglib2.0-bin gvfs gvfs-daemons
 install -d /opt/dmodem /etc/firefox/policies
 install -m755 modem-virtuel attendre-sip.py /opt/dmodem/
-install -m755 modem-appel modem-raccroche /usr/local/bin/
+install -m755 modem-appel modem-raccroche web-autrefois /usr/local/bin/
 install -m644 modem-virtuel.service /etc/systemd/user/
 # L'appel précédent peut finir en « NO CARRIER » : ATZ est répété, et les échecs ne comptent qu'ensuite
 numero(){ # numéro, utilisateur
@@ -27,6 +29,7 @@ noipdefault
 defaultroute
 replacedefaultroute
 noipv6
+usepeerdns
 asyncmap a0000
 logfile /var/log/modem.log
 C
@@ -48,7 +51,8 @@ icone 1-internet "Internet (1001)" "modem-appel 1001" internet-web-browser
 icone 2-autrefois "Web d'autrefois (1002)" "modem-appel 1002" preferences-system-time
 icone 3-maison "Internet et maison (1003)" "modem-appel 1003" user-home
 icone 4-raccrocher "Raccrocher" "modem-appel fin" process-stop
-icone 5-annee "Choisir l'année" "netsurf-gtk http://annee/" calendar
+icone 5-annee "Choisir l'année" "web-autrefois http://annee/" calendar
+icone 7-recherche "Chercher un site" "web-autrefois http://recherche/" system-search
 icone 6-netsurf "NetSurf" "netsurf-gtk" internet-news-reader
 chmod 755 $B/*.desktop
 # Xfce demande sinon une confirmation à chaque icône
@@ -72,12 +76,16 @@ if [ -f secrets ]; then
 fi
 # http://annee est un nom sans point : systemd-resolved ne le demande pas au DNS par défaut
 install -d /etc/systemd/resolved.conf.d
-printf '[Resolve]\nResolveUnicastSingleLabel=yes\n' > /etc/systemd/resolved.conf.d/modem.conf
+printf '[Resolve]\nResolveUnicastSingleLabel=yes\nLLMNR=no\nMulticastDNS=no\n' > /etc/systemd/resolved.conf.d/modem.conf
 systemctl restart systemd-resolved
-# Le 1002 répond autrement que le vrai DNS : on oublie les réponses à chaque connexion
-for d in ip-up.d ip-down.d; do
-  printf '#!/bin/sh\nresolvectl flush-caches || true\n' > /etc/ppp/$d/vider-dns; chmod 755 /etc/ppp/$d/vider-dns
-done
+# Pendant l'appel, tous les noms sont demandés au DNS donné par le serveur modem
+cat > /etc/ppp/ip-up.d/vider-dns <<'C'
+#!/bin/sh
+[ -n "$DNS1" ] && resolvectl dns "$PPP_IFACE" $DNS1 $DNS2 && resolvectl domain "$PPP_IFACE" '~.'
+resolvectl flush-caches || true
+C
+printf '#!/bin/sh\nresolvectl flush-caches || true\n' > /etc/ppp/ip-down.d/vider-dns
+chmod 755 /etc/ppp/ip-up.d/vider-dns /etc/ppp/ip-down.d/vider-dns
 touch /var/log/modem.log; chmod 644 /var/log/modem.log
 systemctl --global enable modem-virtuel.service
 echo "Installé"

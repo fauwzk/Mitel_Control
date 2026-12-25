@@ -1,0 +1,14 @@
+#!/bin/bash
+# Ouvre une page du web d'autrefois. Propose d'appeler le 1002 si le modem n'y est pas connecté.
+PAGE=${1:-http://annee/}
+connecte(){ ip -4 -br a show ppp0 2>/dev/null | grep -q 'peer 192\.168\.78\.1'; }
+if ! connecte; then
+  if pgrep -x pppd >/dev/null; then
+    zenity --info --title="Modem" --width=360 --text="Cette page marche seulement avec le web d'autrefois (1002). Raccrochez, puis réessayez." 2>/dev/null; exit
+  fi
+  zenity --question --title="Modem" --width=360 --text="Appeler le web d'autrefois (1002) ?" --ok-label="Appeler" --cancel-label="Annuler" 2>/dev/null || exit
+  SILENCE=1 modem-appel 1002
+  connecte || exit
+fi
+for i in 1 2 3 4 5; do curl -s -m 6 -o /dev/null http://annee/ && break; sleep 1; done
+exec netsurf-gtk "$PAGE"

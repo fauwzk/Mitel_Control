@@ -1,0 +1,31 @@
+#!/usr/bin/python3 -I
+"""Change le mot de passe d'un utilisateur du serveur modem : internet (1001, 1002) ou local (1003)."""
+import getpass, os, re, sys
+
+CHAP, PAP, NOTE = "/etc/ppp/chap-secrets", "/etc/ppp/pap-secrets", "/root/acces-modem.txt"
+
+
+def ecrire(chemin, texte):
+    with open(os.open(chemin + ".tmp", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
+        f.write(texte)
+    os.replace(chemin + ".tmp", chemin)
+
+
+qui = sys.argv[1] if len(sys.argv) > 1 else "internet"
+if qui not in ("internet", "local"):
+    sys.exit("Utilisateur : internet ou local.")
+mdp = getpass.getpass(f"Nouveau mot de passe de « {qui} » (rien ne s'affiche) : ")
+if not re.fullmatch(r"[A-Za-z0-9._-]{8,32}", mdp):
+    sys.exit("Refusé : 8 à 32 caractères, lettres sans accent, chiffres, point, tiret ou souligné.")
+if getpass.getpass("Encore une fois : ") != mdp:
+    sys.exit("Les deux mots de passe sont différents, rien n'est changé.")
+with open(CHAP) as f:
+    texte, n = re.subn(rf"^({qui}\s+fets-\w+\s+)\S+", lambda m: m[1] + mdp, f.read(), flags=re.M)
+if n != 1:
+    sys.exit(f"Utilisateur {qui} introuvable dans {CHAP}.")
+ecrire(CHAP, texte)
+ecrire(PAP, texte)
+comptes = dict(re.findall(r"^(\w+)\s+fets-\w+\s+(\S+)", texte, flags=re.M))
+ecrire(NOTE, f"1001 (Internet) et 1002 (Wayback)\n  Identifiant : internet\n  Mot de passe : {comptes['internet']}\n"
+             f"1003 (Internet et reseau local)\n  Identifiant : local\n  Mot de passe : {comptes['local']}\n")
+print("C'est changé.")

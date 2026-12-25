@@ -17,6 +17,7 @@ Tout passe par un FreePBX 17 qui relie six téléphones, la ligne fixe Orange et
 | Yealink W70B | 10.19.13.12 | Base DECT, poste 14 |
 | Sangoma S705 | 10.19.13.13 | Poste 13 |
 | Mitel 6920 | 10.19.13.14 | Poste 17 |
+| fets-modem (conteneur Proxmox) | 10.19.13.253 | Internet par modem, postes 1001 à 1003 |
 | fets-host (machine virtuelle Proxmox) | 10.19.13.254 | [Zabbix](http://10.19.13.254:8068), [Mitel Control](http://10.19.13.254:8067), AirPlay (port 8069), reconnaissance vocale (port 8071) |
 
 ## Inventaire
@@ -69,8 +70,11 @@ Le 10 fait sonner la maison pendant 20 secondes : postes 11, 13, 14, 15, 16 et 1
 | 16 | Mitel 6867i | Oui |
 | 17 | Mitel 6920 | Oui |
 | 20 | Poste de test | Non |
-| 91 | Prise analogique 2 du SPA8800 | Non |
+| 91 | Prise analogique 2 du SPA8800, réglée pour un modem | Non |
 | 1000 | Modem | Non |
+| 1001 | Internet par modem | Non |
+| 1002 | Web d’autrefois par modem | Non |
+| 1003 | Internet et réseau local par modem | Non |
 
 Composer le 19 ouvre les messages de la ligne fixe, sans code, depuis un poste de la maison. Un appel de la ligne fixe vers le 10 sans réponse arrive aussi dans la boîte 19 ; un appel interne ou Discord arrive dans la boîte 13.
 
@@ -105,6 +109,24 @@ Depuis un poste FusionPBX :
 - **Messagerie :** \*97, avec des voix françaises. Elle est séparée de celle du FreePBX.
 
 Pour changer de ligne sur le 6920 : flèche droite depuis l’accueil, choisir la ligne avec haut ou bas, puis flèche gauche.
+
+### Internet par modem
+
+Un conteneur Proxmox à part, fets-modem (10.19.13.253), répond aux modems en SIP avec [D-Modem](https://github.com/D-Modem/D-Modem). Le modem du PC se branche sur la prise FXS 2 du SPA8800.
+
+| Numéro à composer | Accès |
+| --- | --- |
+| 1001 | Internet d’aujourd’hui |
+| 1002 | Web d’autrefois : l’adresse normale d’un site ouvre sa version de 1999 |
+| 1003 | Internet et réseau de la maison, avec l’utilisateur `local` |
+
+- **Windows 98 :** Accès réseau à distance, numéro 1001 ou 1002 avec l’utilisateur `internet`, ou 1003 avec `local`. Le modem ne doit pas attendre la tonalité si elle n’est pas reconnue (commande `ATX3`).
+- **Mot de passe :** sur le Proxmox, `pct exec 116 -- cat /root/acces-modem.txt`. Pour le changer : `pct exec 116 -- /usr/local/bin/modem-mot-de-passe internet` (ou `local`).
+- **Changer d’année :** connecté au 1002, ouvrir `http://annee` et cliquer sur une année, de 1996 à aujourd’hui. Le choix est gardé.
+- **Limites du 1002 :** pages en http seulement, pas de formulaires ni de messagerie.
+- **Un appel à la fois par numéro**, coupé après 30 minutes sans activité.
+- **Depuis l’extérieur :** le modem compose `LIGNE,,,,,9,,CODE#,,9` (un contact) ou `LIGNE,,,,,9,,,9,,CODE#,,9` (un autre numéro). Finir par 99 pour le web d’autrefois. Une virgule vaut environ 2 secondes. Pas encore essayé avec un vrai modem.
+- **Réseau :** seul le 1003 donne accès aux appareils de la maison, par leur adresse IP.
 
 ## Codes et touches
 
@@ -177,6 +199,8 @@ Sans choix ou sans réponse à l’accueil, l’appel va au répondeur. La nuit,
 | 6 | Écouter la liste des codes étoile |
 | 7 | Écouter la liste des postes |
 | 8 | Demander un poste FusionPBX (300 à 309), puis l’appeler |
+| 9 | Modem : Internet (1001) |
+| 99 | Modem : web d’autrefois (1002) |
 | 0 | Revenir en arrière |
 | Numéro de poste | Appeler ce poste directement |
 
@@ -330,6 +354,7 @@ cd /root/supervision && docker compose restart
 | Pas de message vocal sur Discord | `journalctl -u repondeur-discord` |
 | La ligne fixe raccroche toute seule | Page du SPA8800, « Last PSTN Disconnect Reason ». Si « Disconnect Tone », allonger Disconnect Tone de Line 1 (5 secondes) |
 | Écho ou volume de la ligne fixe | Gains de Line 1 sur le SPA8800 : −3 vers la ligne, 0 vers la maison |
+| Le modem ne se connecte pas | Sur fets-modem : `journalctl -u 'dmodemd@*' -u 'fets-modem@*'`. Essayer une vitesse plus basse sur le PC |
 | Zabbix ou AirPlay injoignable | État des services : `docker ps` sur fets-host |
 
 ## Fichiers et services
@@ -348,6 +373,7 @@ cd /root/supervision && docker compose restart
 | fets-host | /root/supervision | Zabbix |
 | fets-host | /root/reconnaissance | Reconnaissance vocale (port 8071, réservé au FreePBX) |
 | fets-host | /root/Mitel_Control | Application web Mitel Control (port 8067) |
+| fets-modem | /opt/dmodem, /opt/wayback et /etc/fets-modem | Modem logiciel, proxy WaybackProxy et comptes SIP (fichiers d’origine dans `modem/`) |
 | GitHub | Ce dépôt | Application web, module FreePBX, AirPlay, supervision, reconnaissance vocale et documentation |
 
 Services du FreePBX : `freepbx`, `tftpd-hpa`, `airplay-appel`, `repondeur-discord.path`, `zabbix-agent`.

@@ -1,0 +1,14 @@
+[Unit]
+Description=Accès par modem n° %i (pppd sur dmodemd)
+After=dmodemd@%i.service
+BindsTo=dmodemd@%i.service
+
+[Service]
+EnvironmentFile=/etc/fets-modem/%i.env
+ExecStartPre=/bin/sh -c 'for n in $(seq 30); do [ -e /dev/ttyDM%i ] && exit 0; sleep 1; done; exit 1'
+ExecStart=/usr/bin/python3 -I /opt/dmodem/fets-modem.py %i
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target dmodemd@%i.service

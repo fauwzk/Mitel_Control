@@ -1,0 +1,17 @@
+[Unit]
+Description=Modem logiciel D-Modem n° %i (poste SIP du FreePBX)
+After=network-online.target nftables.service
+Wants=network-online.target
+
+[Service]
+EnvironmentFile=/etc/fets-modem/%i.env
+Environment=SIP_ACCEPT_FROM=10.19.13.1 SIP_CODECS=pcma SIP_LOG_LEVEL=3 SIP_T38=no
+# dmodemd ne réessaie pas si le réseau ou le FreePBX manque au démarrage : attendre qu'il réponde
+ExecStartPre=/usr/bin/python3 -I /opt/dmodem/attendre-sip.py 10.19.13.1
+TimeoutStartSec=infinity
+ExecStart=/opt/dmodem/dmodemd -L -d1 -c FRANCE --nvram=none dmodem%i
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

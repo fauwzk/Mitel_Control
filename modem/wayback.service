@@ -1,0 +1,15 @@
+[Unit]
+Description=WaybackProxy (web d'autrefois pour le poste 1002)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+DynamicUser=yes
+StateDirectory=wayback
+WorkingDirectory=/opt/wayback
+ExecStart=/usr/bin/python3 /opt/wayback/fets-wayback.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

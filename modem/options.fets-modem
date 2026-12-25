@@ -1,0 +1,20 @@
+# Réglages communs aux deux numéros ; les adresses et le DNS sont dans /etc/fets-modem/<n>.env
+115200
+nodetach
+local
+nocrtscts
+lock
+auth
+# Identifications connues des vieux Windows
+require-pap
+require-chap
+require-mschap
+require-mschap-v2
+name fets-modem
+netmask 255.255.255.255
+noipv6
+noproxyarp
+asyncmap 2400
+lcp-echo-interval 15
+lcp-echo-failure 4
+idle 1800

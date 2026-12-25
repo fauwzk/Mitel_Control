@@ -1,0 +1,21 @@
+#!/bin/bash
+# Compose un numéro avec le modem virtuel, ou raccroche. Lancé depuis le bureau.
+N=$1
+dire(){ zenity --info --title="Modem" --text="$1" --width=360 2>/dev/null & }
+if [ "$N" = fin ]; then
+  sudo -n /usr/bin/pkill -x pppd || exit 0
+  for i in $(seq 20); do pgrep -x pppd >/dev/null || break; sleep 0.5; done
+  exit
+fi
+if pgrep -x pppd >/dev/null; then dire "Le modem est déjà connecté. Raccrochez d'abord."; exit; fi
+sudo -n /usr/sbin/pppd call "modem$N" >/dev/null 2>&1 &
+(
+  for i in $(seq 60); do
+    ip -4 -br a show ppp0 2>/dev/null | grep -q peer && exit 0
+    [ $i -gt 3 ] && ! pgrep -x pppd >/dev/null && exit 1
+    echo "# Appel du $N en cours…"; sleep 1
+  done; exit 1
+) | zenity --progress --pulsate --auto-close --no-cancel --title="Modem" --width=360 2>/dev/null
+if ip -4 -br a show ppp0 2>/dev/null | grep -q peer; then
+  dire "Connecté au $N."
+else dire "Pas de connexion au $N. Détails : /var/log/modem.log"; fi

@@ -1,0 +1,14 @@
+#!/usr/bin/python3 -I
+"""Lance dmodemd dans la session du bureau (pour entendre le modem) et pose un lien fixe vers son port."""
+import os, re, subprocess, sys
+
+LIEN = f"/run/user/{os.getuid()}/modem"
+p = subprocess.Popen(["/opt/dmodem/dmodemd", "-L", "-n", "-d1", "-c", "FRANCE", "--nvram=none", "--speaker=default"],
+                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
+for ligne in p.stdout:
+    print(ligne, end="", flush=True)
+    if m := re.search(r"TTY is `(/dev/pts/\d+)'", ligne):
+        if os.path.lexists(LIEN):
+            os.remove(LIEN)
+        os.symlink(m[1], LIEN)
+sys.exit(p.wait())

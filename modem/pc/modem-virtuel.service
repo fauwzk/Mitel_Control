@@ -1,0 +1,16 @@
+[Unit]
+Description=Modem virtuel D-Modem (poste 1004 du FreePBX)
+After=pipewire-pulse.service
+
+[Service]
+# ~/.config/modem.env : SIP_LOGIN=1004:motdepasse@10.19.13.1
+EnvironmentFile=%h/.config/modem.env
+Environment=SIP_ACCEPT_FROM=10.19.13.1 SIP_CODECS=pcma SIP_LOG_LEVEL=3 SIP_T38=no
+ExecStartPre=/usr/bin/python3 -I /opt/dmodem/attendre-sip.py 10.19.13.1
+TimeoutStartSec=infinity
+ExecStart=/usr/bin/python3 -I /opt/dmodem/modem-virtuel
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

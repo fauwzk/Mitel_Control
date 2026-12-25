@@ -35,7 +35,9 @@ def creer_hote():
     return api("host.create", {
         "host": HOTE, "groups": [{"groupid": groupe}], "templates": modeles,
         "interfaces": [{"type": 1, "main": 1, "useip": 1, "ip": IP, "dns": "", "port": "10050"}],
-        "macros": [{"macro": "{$LIGNE_DELAI}", "value": "5m"}]})["hostids"][0]
+        "macros": [{"macro": "{$LIGNE_DELAI}", "value": "5m"},
+                   # Le conteneur montre la charge de tout le Proxmox
+                   {"macro": "{$LOAD_AVG_PER_CPU.MAX.WARN}", "value": "10"}]})["hostids"][0]
 
 
 def remplir_hote(hote):

@@ -15,9 +15,14 @@ if [ "$N" = fin ]; then
 fi
 if pgrep -x pppd >/dev/null; then dire "Le modem est déjà connecté. Raccrochez d'abord."; exit; fi
 rm -f "$XDG_RUNTIME_DIR/modem-fin"
-sudo -n /usr/sbin/pppd call "modem$N" >/dev/null 2>&1 &
+# À 1200 bit/s et moins : on répète moins vite, en petits paquets (comme fets-modem.py)
+LENT=(); ATTENTE=120
+case $(cat ~/.config/modem-vitesse 2>/dev/null) in 300|1200)
+  LENT=(lcp-restart 12 ipcp-restart 12 ipcp-max-configure 20 mtu 296 mru 296); ATTENTE=240;;
+esac
+sudo -n /usr/sbin/pppd call "modem$N" "${LENT[@]}" >/dev/null 2>&1 &
 (
-  for i in $(seq 60); do
+  for i in $(seq $ATTENTE); do
     ip -4 -br a show ppp0 2>/dev/null | grep -q peer && exit 0
     [ $i -gt 3 ] && ! pgrep -x pppd >/dev/null && exit 1
     echo "# Appel du $N en cours…"; sleep 1

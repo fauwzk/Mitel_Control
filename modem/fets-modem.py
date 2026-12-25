@@ -7,6 +7,9 @@ INIT = ["ATZ", "ATE0Q0V1X3", "ATS2=255", "AT+VCID=1", "ATS0=1"]  # S2=255 : « +
 MODEM = "/dev/ttyDM" + sys.argv[1]
 PPPD = ["/usr/sbin/pppd", "file", "/etc/ppp/options.fets-modem"] + os.environ["PPP_OPTIONS"].split()
 
+# À 1200 bit/s et moins, un paquet met plusieurs secondes à passer : on répète moins vite, en petits paquets
+LENT = ("lcp-restart 12 ipcp-restart 12 chap-restart 12 pap-restart 12 chap-timeout 90 ipcp-max-configure 20 "
+        "lcp-echo-interval 60 lcp-echo-failure 10 mtu 296 mru 296").split()
 VEILLE = int(os.environ.get("VEILLE", 300))  # secondes sans nouvelles du FreePBX avant de relancer dmodemd
 
 
@@ -72,11 +75,11 @@ def paquets_sip():
     return next(x["counter"]["packets"] for x in json.loads(r.stdout)["nftables"] if "counter" in x)
 
 
-def session(fd):
+def session(fd, debit):
     """Relaie les octets entre le modem et pppd, jusqu'à la fin de l'un des deux."""
     maitre, esclave = pty.openpty()
     tty.setraw(esclave)
-    p = subprocess.Popen(PPPD + [os.ttyname(esclave)], stdin=subprocess.DEVNULL,
+    p = subprocess.Popen(PPPD + (LENT if 0 < debit <= 1200 else []) + [os.ttyname(esclave)], stdin=subprocess.DEVNULL,
                          stdout=subprocess.DEVNULL)  # pppd écrit déjà dans le journal
     fin = b""
     try:
@@ -126,9 +129,9 @@ def main():
             if m := re.search(rb"NMBR *= *(\S+)", recu):
                 dire("Appel de", m[1].decode(errors="replace"))
                 recu = recu[m.end():]
-            if m := re.search(rb"CONNECT[^\r\n]*\r\n", recu):
+            if m := re.search(rb"CONNECT *(\d*)[^\r\n]*\r\n", recu):
                 dire(m[0].decode(errors="replace").strip())
-                session(fd)
+                session(fd, int(m[1] or 0))
                 break
             if b"NO CARRIER" in recu or b"ERROR" in recu:
                 dire("Appel sans connexion")

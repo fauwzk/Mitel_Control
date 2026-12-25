@@ -1,0 +1,62 @@
+#!/usr/bin/python3 -I
+"""Affiche l'état du modem dans la barre Xfce (greffon « Generic Monitor »)."""
+import html, json, os, re, subprocess, time
+
+NOMS = {"1001": "Internet", "1002": "Web d'autrefois", "1003": "Internet et maison"}
+ETAT = f"/run/user/{os.getuid()}/modem-widget"
+
+
+def lire(chemin):
+    try:
+        with open(chemin) as f:
+            return f.read()
+    except OSError:
+        return ""
+
+
+def taille(n):
+    for unite in ("o", "Ko", "Mo"):
+        if n < 1000 or unite == "Mo":
+            return (f"{n:.0f}" if unite == "o" or n >= 100 else f"{n:.1f}".replace(".", ",")) + " " + unite
+        n /= 1000
+
+
+def sortie(texte, bulle):
+    print(f"<txt> {html.escape(texte)} </txt><txtclick>modem-vitesse</txtclick><tool>{html.escape(bulle)}</tool>")
+
+
+choix = lire(os.path.expanduser("~/.config/modem-vitesse")).strip() or "56000"
+appel = subprocess.run(["pgrep", "-ax", "pppd"], capture_output=True, text=True).stdout
+numero = m[1] if (m := re.search(r"call modem(\d+)", appel)) else ""
+reseau = "/sys/class/net/ppp0/statistics/"
+rx, tx = lire(reseau + "rx_bytes"), lire(reseau + "tx_bytes")
+fin = f"Vitesse choisie : {choix} bit/s\nCliquer pour la changer"
+
+if not numero:
+    sortie("☎ Raccroché", "Modem libre\n" + fin)
+elif not rx or "peer" not in subprocess.run(["ip", "-4", "-br", "a", "show", "ppp0"], capture_output=True, text=True).stdout:
+    sortie(f"☎ Appel du {numero}…", f"{NOMS.get(numero, '')}\n{fin}")
+else:
+    rx, tx, ici = int(rx), int(tx), time.monotonic()
+    pid = appel.split()[0]
+    try:
+        avant = json.loads(lire(ETAT))
+        if avant["pid"] != pid:
+            avant = None
+    except (ValueError, KeyError):
+        avant = None
+    depuis = int(subprocess.run(["ps", "-o", "etimes=", "-p", pid], capture_output=True, text=True).stdout or 0)
+    avant = avant or {"pid": pid, "debut": ici - depuis, "mesures": []}
+    # Moyenne sur 10 secondes : à basse vitesse, un seul paquet met plusieurs secondes à passer
+    avant["mesures"] = [m for m in avant["mesures"] if ici - m[0] <= 10] + [[ici, rx, tx]]
+    t0, rx0, tx0 = avant["mesures"][0]
+    ecart = max(ici - t0, 2)
+    recu, envoye = max(rx - rx0, 0) / ecart, max(tx - tx0, 0) / ecart
+    with open(ETAT, "w") as f:
+        json.dump(avant, f)
+    obtenue = re.search(r"CONNECT (\d+)", lire("/run/modem-connect"))
+    vitesse = f"{obtenue[1]} bit/s" if obtenue else "connecté"
+    duree = int(ici - avant["debut"])
+    sortie(f"☎ {numero} · {vitesse} · ↓ {taille(recu)}/s ↑ {taille(envoye)}/s",
+           f"{NOMS.get(numero, numero)}\nVitesse du modem : {vitesse}\nDurée de l'appel : {duree // 60} min {duree % 60:02d} s\n"
+           f"Reçu : {taille(rx)}\nEnvoyé : {taille(tx)}\n{fin}")

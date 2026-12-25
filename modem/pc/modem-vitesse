@@ -1,0 +1,23 @@
+#!/bin/bash
+# Choisit la vitesse maximale des prochains appels.
+F=$HOME/.config/modem-vitesse
+A=$(cat "$F" 2>/dev/null); A=${A:-56000}
+L=()
+while IFS='|' read -r v t; do
+  [ "$v" = "$A" ] && L+=(TRUE) || L+=(FALSE)
+  L+=("$v" "$t")
+done <<'C'
+56000|V.90, fin des années 90
+33600|V.34, 1996
+28800|V.34, 1994
+14400|V.32bis, 1991
+9600|V.32bis limité
+2400|V.22bis, années 80
+1200|V.22, comme le Minitel ou presque
+300|V.21, les tout premiers
+C
+V=$(zenity --list --radiolist --title="Vitesse du modem" --text="Vitesse maximale du prochain appel (bit/s)" \
+  --column="" --column="Vitesse" --column="Époque" --width=420 --height=420 "${L[@]}" 2>/dev/null) || exit
+[ -n "$V" ] || exit
+echo "$V" > "$F"
+pgrep -x pppd >/dev/null && zenity --info --title="Modem" --width=360 --text="$V bit/s au prochain appel. L'appel en cours ne change pas." 2>/dev/null

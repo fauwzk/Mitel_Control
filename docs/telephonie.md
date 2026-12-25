@@ -132,6 +132,7 @@ Un conteneur Proxmox à part, fets-modem (10.19.13.253), répond aux modems en S
 - **Depuis l’extérieur :** le modem compose `LIGNE,,,,,9,,CODE#,,9` (un contact) ou `LIGNE,,,,,9,,,9,,CODE#,,9` (un autre numéro). Finir par 99 pour le web d’autrefois. Une virgule vaut environ 2 secondes. Pas encore essayé avec un vrai modem.
 - **Réseau :** seul le 1003 donne accès aux appareils de la maison, par leur adresse IP.
 - **PC d’essai :** une machine virtuelle Debian 13 (Xfce) avec un modem virtuel. Ouvrir son écran avec `modem/pc/ouvrir-pc.ps1`, puis double-cliquer sur Internet (1001), Web d’autrefois (1002) ou Internet et maison (1003). « Raccrocher » termine l’appel. « Chercher un site » et « Choisir l’année » proposent d’appeler le 1002 s’il n’est pas connecté. Elle ne démarre pas toute seule avec le Proxmox.
+- **Vitesse du PC d’essai :** l’icône « Vitesse du modem », ou un clic sur le widget de la barre, limite les appels suivants : 56000, 33600, 28800, 14400, 9600, 2400, 1200 ou 300 bit/s. Le widget montre le numéro appelé, la vitesse obtenue et le trafic ; le détail apparaît en passant la souris dessus.
 
 ## Codes et touches
 
@@ -299,13 +300,20 @@ cd /root/reconnaissance && docker compose down
 
 ## Supervision
 
-Zabbix surveille le FreePBX, le FusionPBX, le SPA8800, le switch, les Mitel et la base DECT. Le tableau de bord « Fets » est à l’adresse [10.19.13.254:8068](http://10.19.13.254:8068).
+Zabbix surveille le FreePBX, le FusionPBX, le SPA8800, le switch, les Mitel, la base DECT, le serveur modem et le proxy du web d’autrefois. Le tableau de bord « Fets » est à l’adresse [10.19.13.254:8068](http://10.19.13.254:8068).
 
 FusionPBX a son agent (port 10050, ouvert pour fets-host seulement) et son relevé (`fusionpbx-etat`). Pour le remettre dans Zabbix s’il en a été retiré (le mot de passe Admin est demandé) :
 
 ```bash
 # Sur fets-host
 python3 -I /root/supervision/ajouter-fusionpbx.py
+```
+
+Le tableau a trois pages : la vue d’ensemble, « Ligne fixe » (appel en cours, appels du jour, mode nuit, répondeur, tension) et « Modems et web d’autrefois » (état, vitesse, durée et volume de chaque numéro, activité du proxy). Aucun numéro de téléphone ni adresse de site n’est enregistré. Les relevés viennent de `ligne-fixe-etat` (FreePBX) et de `modem-etat` (fets-modem). Pour ajouter ces pages, ou les remettre si elles ont été supprimées :
+
+```bash
+# Sur fets-host
+python3 -I /root/supervision/ajouter-ligne-modem.py
 ```
 
 Deux types d’alertes arrivent sur Discord :
@@ -372,13 +380,14 @@ cd /root/supervision && docker compose restart
 | FreePBX | /tftpboot | Un fichier .cfg par Mitel, nommé par adresse MAC |
 | FreePBX | /var/lib/asterisk/sounds/custom et fr/custom | Messages vocaux des menus (voix Piper) |
 | FreePBX | /var/lib/asterisk/agi-bin | horloge.py, meteo.py, reconnaissance.py et appel-discord.py |
-| FreePBX | /usr/local/bin | radio-hd, airplay-appel, repondeur-discord, asterisk-etat |
+| FreePBX | /usr/local/bin | radio-hd, airplay-appel, repondeur-discord, asterisk-etat, ligne-fixe-etat |
 | FreePBX | /root/Mitel\_Control | Copie du dépôt, pour les mises à jour |
 | fets-host | /root/airplay | Récepteur AirPlay et relais (port 8069, réservé au FreePBX) |
 | fets-host | /root/supervision | Zabbix |
 | fets-host | /root/reconnaissance | Reconnaissance vocale (port 8071, réservé au FreePBX) |
 | fets-host | /root/Mitel_Control | Application web Mitel Control (port 8067) |
 | fets-modem | /opt/dmodem, /opt/wayback et /etc/fets-modem | Modem logiciel, proxy WaybackProxy et comptes SIP (fichiers d’origine dans `modem/`) |
+| fets-modem | /usr/local/bin/modem-etat | Relevé des modems et du proxy pour Zabbix |
 | fets-pc-modem | /opt/dmodem, /etc/ppp et ~/.config/modem.env | Modem virtuel et icônes (fichiers d’origine dans `modem/pc/`, à installer avec `installer.sh`) |
 | GitHub | Ce dépôt | Application web, module FreePBX, AirPlay, supervision, reconnaissance vocale et documentation |
 

@@ -2,24 +2,19 @@
 # Installe le modem virtuel et ses icônes sur le PC d'essai (Debian 13, Xfce), depuis ce dossier, en root.
 set -e
 cd "$(dirname "$0")"; U=axel; H=/home/$U
-# gio et son service, pour marquer les icônes comme fiables
-DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends libglib2.0-bin gvfs gvfs-daemons
+# gio et son service, pour marquer les icônes comme fiables ; genmon, pour le widget
+DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends libglib2.0-bin gvfs gvfs-daemons xfce4-genmon-plugin
 install -d /opt/dmodem /etc/firefox/policies
 install -m755 modem-virtuel attendre-sip.py /opt/dmodem/
-install -m755 modem-appel modem-raccroche web-autrefois /usr/local/bin/
+install -m755 modem-appel modem-raccroche modem-vitesse modem-widget barre-modem web-autrefois /usr/local/bin/
+install -m755 modem-compose /usr/local/sbin/
+rm -f /etc/ppp/chat-100[123]
 install -m644 modem-virtuel.service /etc/systemd/user/
-# L'appel précédent peut finir en « NO CARRIER » : ATZ est répété, et les échecs ne comptent qu'ensuite
 numero(){ # numéro, utilisateur
-cat > /etc/ppp/chat-$1 <<C
-TIMEOUT 7 '' ATZ OK-ATZ-OK-ATZ-OK ATX3M1L2
-ABORT 'NO CARRIER' ABORT BUSY ABORT 'NO ANSWER' ABORT 'NO DIALTONE' ABORT ERROR
-OK ATS117=2 OK AT+MS=90 OK ATDT$1
-TIMEOUT 50 CONNECT '\c'
-C
 cat > /etc/ppp/peers/modem$1 <<C
 /run/user/$(id -u $U)/modem
 115200
-connect "/usr/sbin/chat -v -S -s -f /etc/ppp/chat-$1"
+connect "/usr/local/sbin/modem-compose $1"
 user $2
 noauth
 local
@@ -51,6 +46,7 @@ icone 1-internet "Internet (1001)" "modem-appel 1001" internet-web-browser
 icone 2-autrefois "Web d'autrefois (1002)" "modem-appel 1002" preferences-system-time
 icone 3-maison "Internet et maison (1003)" "modem-appel 1003" user-home
 icone 4-raccrocher "Raccrocher" "modem-appel fin" process-stop
+icone 8-vitesse "Vitesse du modem" "modem-vitesse" modem
 icone 5-annee "Choisir l'année" "web-autrefois http://annee/" calendar
 icone 7-recherche "Chercher un site" "web-autrefois http://recherche/" system-search
 icone 6-netsurf "NetSurf" "netsurf-gtk" internet-news-reader
@@ -69,6 +65,7 @@ Type=Application
 Name=Theme
 Exec=sh -c "xfconf-query -c xsettings -p /Net/IconThemeName -n -t string -s elementary-xfce; xfconf-query -c xsettings -p /Net/ThemeName -n -t string -s Greybird"
 C
+printf '[Desktop Entry]\nType=Application\nName=Widget modem\nExec=sh -c "sleep 4; barre-modem"\n' > $H/.config/autostart/widget.desktop
 chown -R $U:$U $B $H/.config
 # Accès : fichier « secrets » (utilisateur * motdepasse *), à côté de ce script, jamais dans le dépôt
 if [ -f secrets ]; then
@@ -76,8 +73,10 @@ if [ -f secrets ]; then
 fi
 # http://annee est un nom sans point : systemd-resolved ne le demande pas au DNS par défaut
 install -d /etc/systemd/resolved.conf.d
+A=$(cat /etc/systemd/resolved.conf.d/modem.conf 2>/dev/null)
 printf '[Resolve]\nResolveUnicastSingleLabel=yes\nLLMNR=no\nMulticastDNS=no\n' > /etc/systemd/resolved.conf.d/modem.conf
-systemctl restart systemd-resolved
+# Le relancer oublie les réglages d'un appel en cours : seulement si le fichier a changé
+[ "$A" = "$(cat /etc/systemd/resolved.conf.d/modem.conf)" ] || systemctl restart systemd-resolved
 # Pendant l'appel, tous les noms sont demandés au DNS donné par le serveur modem
 cat > /etc/ppp/ip-up.d/vider-dns <<'C'
 #!/bin/sh

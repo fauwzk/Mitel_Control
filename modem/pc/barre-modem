@@ -1,0 +1,12 @@
+#!/bin/bash
+# Ajoute une fois le widget du modem dans la barre du haut, avant la zone de notification.
+X="xfconf-query -c xfce4-panel"
+$X -p /plugins/plugin-40 >/dev/null 2>&1 && exit
+IDS=$($X -p /panels/panel-1/plugin-ids | grep -E '^[0-9]+$') || exit 1
+mkdir -p ~/.config/xfce4/panel
+printf 'Command=/usr/local/bin/modem-widget\nUseLabel=0\nText=\nUpdatePeriod=2000\nFont=Sans 10\n' > ~/.config/xfce4/panel/genmon-40.rc
+$X -p /plugins/plugin-40 -n -t string -s genmon
+A=()
+for i in $IDS; do [ "$i" = 6 ] && A+=(-t int -s 40); A+=(-t int -s "$i"); done
+$X -p /panels/panel-1/plugin-ids -a "${A[@]}"
+xfce4-panel -r

@@ -31,7 +31,7 @@ def commande(fd, texte):
     recu, fin = b"", time.monotonic() + 5
     while time.monotonic() < fin:
         recu += lire(fd, 0.5)
-        if b"OK\r" in recu or b"ERROR\r" in recu:
+        if b"OK\r" in recu or b"ERROR\r" in recu or b"NO CARRIER\r" in recu:
             break
     if b"OK\r" not in recu:
         raise OSError(f"le modem refuse {texte} : {recu!r}")
@@ -42,10 +42,22 @@ def raccrocher(fd):
     vitesse(fd, termios.B0)
     os.write(fd, b"\r")
     time.sleep(2)
-    vitesse(fd, termios.B115200)
-    time.sleep(0.5)
-    while lire(fd, 0.3):
+    while lire(fd, 0.1):
         pass
+    vitesse(fd, termios.B115200)
+
+
+def preparer(fd):
+    """Raccroche et règle le modem. Un appel arrivé entre-temps répond NO CARRIER : on recommence."""
+    for reste in range(5, -1, -1):
+        raccrocher(fd)
+        try:
+            for c in INIT:
+                commande(fd, c)
+            return
+        except OSError:
+            if not reste:
+                raise
 
 
 def ecrire(fd, donnees):
@@ -99,9 +111,7 @@ def main():
     tty.setraw(fd)
     vitesse(fd, termios.B115200)
     while True:
-        raccrocher(fd)
-        for c in INIT:
-            commande(fd, c)
+        preparer(fd)
         dire("Prêt, en attente d'un appel")
         recu = b""
         vus, depuis = paquets_sip(), time.monotonic()

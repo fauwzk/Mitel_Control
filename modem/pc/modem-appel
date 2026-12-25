@@ -3,11 +3,18 @@
 N=$1
 dire(){ zenity --info --title="Modem" --text="$1" --width=360 2>/dev/null & }
 if [ "$N" = fin ]; then
-  sudo -n /usr/bin/pkill -x pppd || exit 0
+  zenity --progress --pulsate --no-cancel --title="Modem" --text="Raccrochage en cours…" --width=360 < <(sleep 30) 2>/dev/null &
+  F=$!
+  touch "$XDG_RUNTIME_DIR/modem-fin"
+  sudo -n /usr/bin/pkill -x pppd
   for i in $(seq 20); do pgrep -x pppd >/dev/null || break; sleep 0.5; done
+  # Sans cela, un appel en cours de numérotation continuerait tout seul
+  modem-raccroche; R=$?; kill $F 2>/dev/null
+  if [ $R = 0 ]; then dire "Raccroché."; else dire "Le modem ne répond pas."; fi
   exit
 fi
 if pgrep -x pppd >/dev/null; then dire "Le modem est déjà connecté. Raccrochez d'abord."; exit; fi
+rm -f "$XDG_RUNTIME_DIR/modem-fin"
 sudo -n /usr/sbin/pppd call "modem$N" >/dev/null 2>&1 &
 (
   for i in $(seq 60); do
@@ -18,4 +25,5 @@ sudo -n /usr/sbin/pppd call "modem$N" >/dev/null 2>&1 &
 ) | zenity --progress --pulsate --auto-close --no-cancel --title="Modem" --width=360 2>/dev/null
 if ip -4 -br a show ppp0 2>/dev/null | grep -q peer; then
   dire "Connecté au $N."
-else dire "Pas de connexion au $N. Détails : /var/log/modem.log"; fi
+elif [ -e "$XDG_RUNTIME_DIR/modem-fin" ]; then :  # raccroché pendant l'appel
+else modem-raccroche; dire "Pas de connexion au $N. Détails : /var/log/modem.log"; fi

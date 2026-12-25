@@ -1,0 +1,35 @@
+#!/usr/bin/python3 -I
+"""Fait raccrocher le modem virtuel, même en pleine numérotation : baisse DTR (vitesse 0), puis attend son OK."""
+import os, select, sys, termios, time, tty
+
+try:
+    fd = os.open(f"/run/user/{os.getuid()}/modem", os.O_RDWR | os.O_NOCTTY)
+except OSError as e:
+    sys.exit(f"Modem introuvable : {e}")
+tty.setraw(fd)
+
+
+def vitesse(valeur):
+    a = termios.tcgetattr(fd)
+    a[4] = a[5] = valeur
+    termios.tcsetattr(fd, termios.TCSANOW, a)
+
+
+def attendre(delai):
+    recu, fin = b"", time.monotonic() + delai
+    while (reste := fin - time.monotonic()) > 0 and b"OK\r" not in recu:
+        if select.select([fd], [], [], reste)[0]:
+            recu += os.read(fd, 4096)
+    return b"OK\r" in recu
+
+
+for _ in range(4):
+    vitesse(termios.B0)
+    os.write(fd, b"\r")
+    time.sleep(1)
+    vitesse(termios.B115200)
+    termios.tcflush(fd, termios.TCIFLUSH)
+    os.write(fd, b"ATZ\r")
+    if attendre(1.5):
+        sys.exit(0)
+sys.exit("Le modem ne répond pas")

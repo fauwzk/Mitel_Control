@@ -4,7 +4,7 @@ set -e
 cd "$(dirname "$0")"; U=axel; H=/home/$U
 install -d /opt/dmodem /etc/firefox/policies
 install -m755 modem-virtuel attendre-sip.py /opt/dmodem/
-install -m755 modem-appel /usr/local/bin/
+install -m755 modem-appel modem-raccroche /usr/local/bin/
 install -m644 modem-virtuel.service /etc/systemd/user/
 # L'appel précédent peut finir en « NO CARRIER » : ATZ est répété, et les échecs ne comptent qu'ensuite
 numero(){ # numéro, utilisateur

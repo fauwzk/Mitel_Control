@@ -2,7 +2,7 @@
     "HOST": "",
     "LISTEN_PORT": 8888,
     "DATE": "19991201",
-    "DATE_TOLERANCE": 365,
+    "DATE_TOLERANCE": null,
     "GEOCITIES_FIX": true,
     "QUICK_IMAGES": true,
     "WAYBACK_API": false,

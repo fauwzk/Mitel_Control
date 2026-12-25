@@ -119,13 +119,15 @@ Un conteneur Proxmox à part, fets-modem (10.19.13.253), répond aux modems en S
 | Numéro à composer | Accès |
 | --- | --- |
 | 1001 | Internet d’aujourd’hui |
-| 1002 | Web d’autrefois : l’adresse normale d’un site ouvre sa version de 1999 |
+| 1002 | Web d’autrefois : l’adresse normale d’un site ouvre sa version de l’année choisie |
 | 1003 | Internet et réseau de la maison, avec l’utilisateur `local` |
 
 - **Windows 98 :** Accès réseau à distance, numéro 1001 ou 1002 avec l’utilisateur `internet`, ou 1003 avec `local`. Le modem ne doit pas attendre la tonalité si elle n’est pas reconnue (commande `ATX3`).
 - **Mot de passe :** sur le Proxmox, `pct exec 116 -- cat /root/acces-modem.txt`. Pour le changer : `pct exec 116 -- /usr/local/bin/modem-mot-de-passe internet` (ou `local`).
-- **Changer d’année :** connecté au 1002, ouvrir `http://annee` et cliquer sur une année, de 1996 à aujourd’hui. Le choix est gardé.
-- **Limites du 1002 :** pages en http seulement, pas de formulaires ni de messagerie.
+- **Changer d’année :** connecté au 1002, ouvrir `http://annee` et cliquer sur une année, de 1996 à aujourd’hui. Le choix est gardé. La page montre aussi la vraie date des dernières pages ouvertes.
+- **Page absente cette année-là :** la copie la plus proche s’ouvre, même si elle date d’une autre année.
+- **Chercher un site :** ouvrir `http://recherche`, ou chercher dans une vieille page de Google, Yahoo ou AltaVista. Les résultats viennent de l’index des archives.
+- **Limites du 1002 :** pages en http seulement, pas d’autres formulaires que la recherche, ni de messagerie.
 - **Un appel à la fois par numéro**, coupé après 30 minutes sans activité.
 - **Depuis l’extérieur :** le modem compose `LIGNE,,,,,9,,CODE#,,9` (un contact) ou `LIGNE,,,,,9,,,9,,CODE#,,9` (un autre numéro). Finir par 99 pour le web d’autrefois. Une virgule vaut environ 2 secondes. Pas encore essayé avec un vrai modem.
 - **Réseau :** seul le 1003 donne accès aux appareils de la maison, par leur adresse IP.

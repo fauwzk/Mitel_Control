@@ -29,6 +29,10 @@ recus, duree_recus, emis, duree_emis = (int(float(x)) for x in r[:4])
 force = lancer("/usr/sbin/asterisk", "-rx", "database get TC 1")
 heure = datetime.datetime.now().hour
 nuit = 0 if "false_sticky" in force else 2 if heure >= 23 or heure < 7 else 1
+try:  # preuve de passage de Zabbix, pour guetteur-zabbix
+    open("/run/guetteur-zabbix/passage", "w").close()
+except OSError:
+    pass
 print(json.dumps({
     "etat": etat, "duree": duree, "recus": recus, "duree_recus": duree_recus, "emis": emis, "duree_emis": duree_emis,
     "dernier": int(r[4]) if len(r) > 4 and r[4].isdigit() else 0, "nuit": nuit,

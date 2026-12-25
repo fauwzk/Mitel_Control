@@ -1,409 +1,685 @@
-# FETS : Fauwzk Engineering Telephony Services
+# FETS : documentation technique
 
-Téléphonie de mon home lab, au 22 décembre 2026. Adresses et noms propres à mon réseau.
+Fauwzk Engineering Telephony Services, au 25 décembre 2026. Adresses et noms propres à mon réseau.
 
-## Vue d’ensemble
+1. [Architecture](#1-architecture)
+2. [Machines et versions](#2-machines-et-versions)
+3. [Réseau](#3-réseau)
+4. [Téléphones et passerelle](#4-téléphones-et-passerelle)
+5. [Plan de numérotation](#5-plan-de-numérotation)
+6. [Ligne fixe](#6-ligne-fixe)
+7. [FusionPBX](#7-fusionpbx)
+8. [Serveur modem](#8-serveur-modem)
+9. [Musique et radios](#9-musique-et-radios)
+10. [Annuaire et photos](#10-annuaire-et-photos)
+11. [Reconnaissance vocale](#11-reconnaissance-vocale)
+12. [Supervision](#12-supervision)
+13. [Sauvegardes](#13-sauvegardes)
+14. [Exploitation](#14-exploitation)
+15. [Dépannage](#15-dépannage)
+16. [Fichiers et services](#16-fichiers-et-services)
 
-Tout passe par un FreePBX 17 qui relie six téléphones, la ligne fixe Orange et Discord. Une machine virtuelle dédiée, fets-host, héberge la supervision, la musique AirPlay, la reconnaissance vocale et Mitel Control.
+## 1. Architecture
 
-| Appareil | Adresse | Rôle |
-| --- | --- | --- |
-| FreePBX (Asterisk 22, conteneur Proxmox) | [10.19.13.1](http://10.19.13.1/admin) | Standard, menus vocaux, annuaire, fichiers des Mitel (TFTP) |
-| SPA8800 | 10.19.13.2 | Passerelle de la ligne fixe (Line 1) et prises analogiques |
-| Switch HP | 10.19.13.3 | Réseau et alimentation des téléphones |
-| A5000 | 10.19.13.5 | Ancien standard, éteint ; ses lignes 213 et 214 sont désactivées |
-| Mitel 6867i | 10.19.13.10 | Poste 16 |
-| Mitel 6863i | 10.19.13.11 | Poste 15 |
-| Yealink W70B | 10.19.13.12 | Base DECT, poste 14 |
-| Sangoma S705 | 10.19.13.13 | Poste 13 |
-| Mitel 6920 | 10.19.13.14 | Poste 17 |
-| fets-modem (conteneur Proxmox) | 10.19.13.253 | Internet par modem, postes 1001 à 1003 |
-| fets-pc-modem (machine virtuelle Proxmox 117) | 10.19.13.252 | PC d’essai avec modem virtuel, poste 1004 |
-| fets-host (machine virtuelle Proxmox) | 10.19.13.254 | [Zabbix](http://10.19.13.254:8068), [Mitel Control](http://10.19.13.254:8067), AirPlay (port 8069), reconnaissance vocale (port 8071) |
+Un FreePBX 17 (Asterisk 22, PJSIP) relie les téléphones, la ligne fixe Orange, Discord et un second standard FusionPBX. Tout tourne sur un seul Proxmox, `neptune`.
 
-## Inventaire
+```mermaid
+flowchart LR
+    PSTN[Ligne fixe Orange] --- SPA[SPA8800<br>10.19.13.2]
+    DIS[Discord<br>sipcord.net] --- PBX
+    SPA --- PBX[FreePBX<br>10.19.13.1]
+    TEL[Mitel, Sangoma, DECT] --- PBX
+    PBX --- FUS[FusionPBX<br>10.19.13.20]
+    PBX --- MOD[fets-modem<br>10.19.13.253]
+    PBX --- HOST[fets-host<br>10.19.13.254]
+    HOST -.surveille.-> PBX
+```
 
-Versions relevées sur les appareils le 22 décembre 2026.
-
-| Appareil | Version |
+| Composant | Rôle |
 | --- | --- |
-| Mitel 6920 | 6.6.0.83 |
-| Mitel 6867i | 5.0.0.2039 |
-| Mitel 6863i | 5.1.0.2051 |
-| Yealink W70B | 146.85.65.4 |
-| Sangoma S705 | 3.0.4.88 |
-| Cisco SPA8800 | 6.1.11 (matériel 1.4.0) |
-| Switch HP 2520-8-PoE (J9137A) | Non relevée |
-| A5000 | Éteint, non relevée |
+| FreePBX | SIP, menus vocaux, messagerie, annuaire, TFTP des Mitel |
+| FusionPBX | Standard d’essai (FreeSWITCH), postes 30x |
+| fets-modem | Répond aux modems en SIP, donne Internet en PPP |
+| fets-host | Zabbix, AirPlay, reconnaissance vocale, Mitel Control |
+| SPA8800 | Passerelle : 1 ligne fixe (FXO) et 4 prises analogiques (FXS) |
+
+## 2. Machines et versions
+
+### Machines virtuelles
+
+| VMID | Nom | Type | Adresse |
+| --- | --- | --- | --- |
+| 101 | fets-freepbx | LXC | 10.19.13.1 |
+| 113 | fets-host | VM | 10.19.13.254 |
+| 115 | fets-fusionpbx | LXC | 10.19.13.20 |
+| 116 | fets-modem | LXC | 10.19.13.253 |
+| 117 | fets-pc-modem | VM | 10.19.13.252 |
+
+| VMID | Cœurs | Mémoire | Disque | Démarrage auto |
+| --- | --- | --- | --- | --- |
+| 101 | 4 | 6 Go | 32 Go | Oui |
+| 113 | 6 | 4 Go | 11 Go | Oui |
+| 115 | 2 | 2 Go | 16 Go | Oui |
+| 116 | 2 | 512 Mo | 4 Go | Oui |
+| 117 | 2 | 2 Go | 16 Go | Non |
+
+- **VM 113 :** processeur de type `host`. AVX2 est nécessaire à la reconnaissance vocale.
+- **LXC 116 :** `/dev/ppp` est passé au conteneur (`dev0: /dev/ppp`).
+- **VM 117 :** écran SPICE (`vga: qxl`).
+
+### Logiciels
 
 | Machine | Logiciel | Version |
 | --- | --- | --- |
-| FreePBX | Debian | 12 |
-| FreePBX | FreePBX (framework) | 17.0.35 |
-| FreePBX | Asterisk | 22.12.0 |
-| FreePBX | PHP | 8.2.37 |
-| FreePBX | Module Mitel Control | 17.0.5 |
-| FreePBX | Agent Zabbix | 6.0.14 |
+| neptune | Proxmox VE | 9.3.1 |
+| fets-freepbx | Debian | 12 |
+| fets-freepbx | FreePBX (framework) | 17.0.35 |
+| fets-freepbx | Asterisk | 22.12.0 |
+| fets-freepbx | PHP | 8.2.37 |
+| fets-freepbx | Module Mitel Control | 17.0.5 |
 | fets-fusionpbx | FusionPBX | 5.6 |
 | fets-fusionpbx | FreeSWITCH | 1.11.5 |
 | fets-host | Debian | 12 |
 | fets-host | Docker | 29.10.2 |
 | fets-host | Zabbix | 7.0.33 |
 | fets-host | PostgreSQL | 16.16 |
-| fets-host | shairport-sync (AirPlay) | 4.3.7 |
-| fets-host | faster-whisper (voix) | 1.2.1 |
-| fets-host | Mitel Control | commit 63379ee |
+| fets-host | shairport-sync | 4.3.7 |
+| fets-host | faster-whisper | 1.2.1 |
+| fets-modem | Debian | 13 |
+| fets-modem | D-Modem | 1.0.0 |
+| fets-modem | pppd | 2.5.2 |
 
-Le FreePBX a 4 cœurs et 6 Go de mémoire, fets-host 6 cœurs, 4 Go de mémoire et 11 Go de disque.
+## 3. Réseau
 
-## Numéros
+Un seul réseau, `10.19.0.0/16`, passerelle `10.19.0.1`. Les équipements Fets sont en `10.19.13.x`.
 
-Le 10 fait sonner la maison pendant 20 secondes : postes 11, 13, 14, 15, 16 et 17. Sans réponse, l’appel va au répondeur.
+### Ports du FreePBX
+
+| Port | Protocole | Usage |
+| --- | --- | --- |
+| 5060 | UDP | SIP (PJSIP) |
+| 10000 à 20000 | UDP | RTP |
+| 69 | UDP | TFTP, réglages des Mitel |
+| 80 | TCP | Interface web, annuaire, photos |
+| 84 | TCP | HTTP, réglages du Sangoma |
+| 10050 | TCP | Agent Zabbix |
+
+### Ports des autres machines
+
+| Machine | Port | Usage |
+| --- | --- | --- |
+| SPA8800 | 5060 | Prise FXS 1 |
+| SPA8800 | 5061 | Ligne fixe (Line 1) |
+| SPA8800 | 5160 | Prise FXS 2 |
+| FusionPBX | 5060, 5080 | SIP, profils interne et externe |
+| fets-modem | 5060, 5062, 5064 | Numéros 1001, 1002, 1003 |
+| fets-modem | 8888, 53 | Proxy et DNS du 1002 |
+| fets-host | 8067 | Mitel Control |
+| fets-host | 8068 | Zabbix |
+| fets-host | 5000, 8069 | AirPlay, relais vers le FreePBX |
+| fets-host | 8071 | Reconnaissance vocale |
+
+Les ports 8069 et 8071 n’acceptent que le FreePBX. Les agents Zabbix (10050) écoutent sur chaque serveur surveillé.
+
+### Son
+
+| Postes | Codecs, par préférence |
+| --- | --- |
+| 15, 16, 17 (Mitel) | slin16, G.722, A-law, µ-law |
+| 11 à 14 | Opus, G.722, A-law, µ-law |
+| Ligne fixe | A-law, µ-law |
+| FusionPBX | G.722, A-law, µ-law |
+| 1001 à 1003 (modems) | A-law seul |
+
+- **DTMF :** RFC 4733. Paquets de 20 ms.
+- **QoS :** la signalisation est marquée CS3.
+- **Mitel :** le `slin16` correspond à la charge utile 113 dans `sip customized codec`.
+
+## 4. Téléphones et passerelle
+
+| Appareil | Adresse | Poste | Version |
+| --- | --- | --- | --- |
+| Mitel 6867i | 10.19.13.10 | 16 | 5.0.0.2039 |
+| Mitel 6863i | 10.19.13.11 | 15 | 5.1.0.2051 |
+| Yealink W70B | 10.19.13.12 | 14 | 146.85.65.4 |
+| Sangoma S705 | 10.19.13.13 | 13 | 3.0.4.88 |
+| Mitel 6920 | 10.19.13.14 | 17 | 6.6.0.83 |
+| Cisco SPA8800 | 10.19.13.2 | – | 6.1.11 |
+| HP 2520-8-PoE | 10.19.13.3 | – | – |
+| A5000 (éteint) | 10.19.13.5 | – | – |
+
+### Approvisionnement
+
+| Appareil | Fichier dans `/tftpboot` | Relecture |
+| --- | --- | --- |
+| Mitel | `<MAC>.cfg` | Chaque nuit vers 4 h |
+| Yealink | `<mac>.cfg` | Toutes les 60 min |
+| Sangoma | `cfg<mac>.xml` | Au démarrage |
+
+- **Mitel :** `auto resync mode: 1`. Le NOTIFY SIP `aastra-check-cfg` force une relecture ; le poste redémarre seulement si son fichier a changé.
+- **Yealink :** le modèle est `yealink/w70b.cfg` dans ce dépôt.
+- **Sangoma :** l’End Point Manager réécrit le fichier. Il faut alors remettre `P23280` (adresse des photos).
+
+### Touches
+
+| Poste | Touches programmées |
+| --- | --- |
+| 6920, 6867i | Discord, Fixe, voyants des postes, DND, Météo, PC |
+| 6920, 6867i | Parquer, places 71 et 72, Interphone, radios |
+| 6920, 6867i | Nuit, Annonce, AirPlay, Annuaire |
+| 6867i | Messages, Journal et Bis en bas de l’écran |
+| 6863i | Voyants des postes 17 et 14, DND |
+
+- **6867i :** la touche physique Annuaire (`hardkey10`) appelle `*97`.
+- **Voyant AirPlay :** touche BLF sur `*884`, état `Custom:AIRPLAY`. Libre = musique disponible, occupé = aucune musique.
+- **DECT :** décroche seul pour les annonces avec `account.1.auto_external_intercom = 2`.
+- **Changer de ligne sur le 6920 :** flèche droite, choisir la ligne avec haut ou bas, flèche gauche.
+
+### SPA8800
+
+| Prise | Enregistrement | Numéro |
+| --- | --- | --- |
+| Line 1 (FXO) | Trunk `SPA8800_FXO1` | Ligne fixe |
+| FXS 1 | Trunk `SPA8800_FXS1` | 90 |
+| FXS 2 | FreePBX, poste 91 | 91 (modem) |
+| FXS 3 | FusionPBX | 303 |
+| FXS 4 | FusionPBX | 304 |
+
+- **Gains de Line 1 :** −3 vers la ligne, 0 vers la maison. Durée de « Disconnect Tone » : 5 secondes.
+- **FXS 2 :** annulation d’écho, fax T.38 et double appel coupés, pour les modems.
+- **Identification :** FXS 2 et la ligne fixe ont la même adresse IP. Une règle sur l’en-tête `From`, dans `pjsip.identify_custom.conf`, les distingue.
+
+## 5. Plan de numérotation
+
+### Postes du FreePBX
 
 | Numéro | Poste | Messagerie |
 | --- | --- | --- |
 | 10 | Groupe maison | Boîte 13 |
-| 11 | Tour | Oui |
-| 12 | iPhone | Oui |
+| 11 | Tour (logiciel) | Oui |
+| 12 | iPhone (logiciel) | Oui |
 | 13 | Sangoma, petite chambre | Oui |
 | 14 | DECT, petite chambre | Oui |
 | 15 | Mitel 6863i | Oui |
 | 16 | Mitel 6867i | Oui |
 | 17 | Mitel 6920 | Oui |
-| 20 | Poste de test | Non |
-| 91 | Prise analogique 2 du SPA8800, réglée pour un modem | Non |
-| 1000 | Modem | Non |
-| 1001 | Internet par modem | Non |
-| 1002 | Web d’autrefois par modem | Non |
-| 1003 | Internet et réseau local par modem | Non |
-| 1004 | PC d’essai, modem virtuel (il appelle, on ne l’appelle pas) | Non |
+| 19 | Messages de la ligne fixe | Boîte 19 |
+| 20 | Poste d’essai | Non |
+| 91 | Prise FXS 2 | Non |
+| 1001 à 1003 | Serveur modem | Non |
+| 1004 | Modem virtuel du PC d’essai | Non |
 
-Composer le 19 ouvre les messages de la ligne fixe, sans code, depuis un poste de la maison. Un appel de la ligne fixe vers le 10 sans réponse arrive aussi dans la boîte 19 ; un appel interne ou Discord arrive dans la boîte 13.
+- **Groupe 10 :** `ringall`, 20 secondes, postes 11, 13, 14, 15, 16 et 17. Sans réponse : boîte 19 pour un appel de la ligne fixe, boîte 13 sinon.
+- **Poste 19 :** ouvre la boîte sans code depuis la maison.
 
-Pour appeler vers l’extérieur, composer un préfixe puis le numéro :
+### Sorties
 
-| Préfixe | Sortie |
-| --- | --- |
-| 9 | Ligne fixe Orange |
-| 7 | Discord (71050 : Home Lab, 71234 : Zeub) |
-| 90 | Prise analogique 1 du SPA8800 |
-| 30x | Postes du FusionPBX (301 à 307) |
-| 70, 71, 72 | Parquer un appel, puis le reprendre en place 71 ou 72 |
-
-### FusionPBX
-
-Un deuxième standard, FusionPBX (10.19.13.20), sert aux essais. Il est relié au FreePBX par un trunk.
-
-| Numéro | Appareil | Messagerie |
+| Composer | Motif | Sortie |
 | --- | --- | --- |
-| 301 | DECT, ligne 2 | Oui |
-| 303 | Prise analogique 3 du SPA8800 | Non |
-| 304 | Prise analogique 4 du SPA8800 | Non |
-| 305 | Mitel 6863i, ligne 2 | Oui |
-| 306 | Mitel 6867i, ligne 2 | Oui |
-| 307 | Mitel 6920, ligne 2 | Oui |
+| 9 + numéro | `9\|X.` | Ligne fixe Orange |
+| 7 + salon | `7\|X.` | Discord (1050 Home Lab, 1234 Zeub) |
+| 90 | `90` | Prise FXS 1 |
+| 30x | `30X` | FusionPBX |
 
-Depuis un poste FusionPBX :
+> [!IMPORTANT]
+> Le 15 et le 17 sont des postes internes : ils n’appellent ni le SAMU ni la police. Pour une urgence, utiliser un portable. Le `9` suivi du 112 passe par la ligne fixe, sans essai réel à ce jour.
 
-- **Postes du FreePBX :** 10 à 17, et \*60 pour l’horloge.
-- **Discord :** 7 puis les quatre chiffres du salon.
-- **Ligne fixe :** 9 puis le numéro, un seul appel à la fois. Les 08, les numéros courts (sauf urgences) et l’international sont refusés.
-- **Messagerie :** \*97, avec des voix françaises. Elle est séparée de celle du FreePBX.
+### Codes
 
-Pour changer de ligne sur le 6920 : flèche droite depuis l’accueil, choisir la ligne avec haut ou bas, puis flèche gauche.
+« Privé » indique les codes acceptés dans le menu privé de la ligne fixe.
 
-### Internet par modem
-
-Un conteneur Proxmox à part, fets-modem (10.19.13.253), répond aux modems en SIP avec [D-Modem](https://github.com/D-Modem/D-Modem). Le modem du PC se branche sur la prise FXS 2 du SPA8800.
-
-| Numéro à composer | Accès |
-| --- | --- |
-| 1001 | Internet d’aujourd’hui |
-| 1002 | Web d’autrefois : l’adresse normale d’un site ouvre sa version de l’année choisie |
-| 1003 | Internet et réseau de la maison, avec l’utilisateur `local` |
-
-- **Windows 98 :** Accès réseau à distance, numéro 1001 ou 1002 avec l’utilisateur `internet`, ou 1003 avec `local`. Le modem ne doit pas attendre la tonalité si elle n’est pas reconnue (commande `ATX3`).
-- **Mot de passe :** sur le Proxmox, `pct exec 116 -- cat /root/acces-modem.txt`. Pour le changer : `pct exec 116 -- /usr/local/bin/modem-mot-de-passe internet` (ou `local`).
-- **Changer d’année :** connecté au 1002, ouvrir `http://annee` et cliquer sur une année, de 1996 à aujourd’hui. Le choix est gardé. La page montre aussi la vraie date des dernières pages ouvertes.
-- **Page absente cette année-là :** la copie la plus proche s’ouvre, même si elle date d’une autre année.
-- **Chercher un site :** ouvrir `http://recherche`, ou chercher dans une vieille page de Google, Yahoo ou AltaVista. Les résultats viennent de l’index des archives.
-- **Limites du 1002 :** pages en http seulement, pas d’autres formulaires que la recherche, ni de messagerie.
-- **Un appel à la fois par numéro**, coupé après 30 minutes sans activité.
-- **Depuis l’extérieur :** le modem compose `LIGNE,,,,,9,,CODE#,,9` (un contact) ou `LIGNE,,,,,9,,,9,,CODE#,,9` (un autre numéro). Finir par 99 pour le web d’autrefois. Une virgule vaut environ 2 secondes. Pas encore essayé avec un vrai modem.
-- **Réseau :** seul le 1003 donne accès aux appareils de la maison, par leur adresse IP.
-- **PC d’essai :** une machine virtuelle Debian 13 (Xfce) avec un modem virtuel. Ouvrir son écran avec `modem/pc/ouvrir-pc.ps1`, puis double-cliquer sur Internet (1001), Web d’autrefois (1002) ou Internet et maison (1003). « Raccrocher » termine l’appel. « Chercher un site » et « Choisir l’année » proposent d’appeler le 1002 s’il n’est pas connecté. Elle ne démarre pas toute seule avec le Proxmox.
-- **Vitesse du PC d’essai :** l’icône « Vitesse du modem », ou un clic sur le widget de la barre, limite les appels suivants : 56000, 33600, 28800, 14400, 9600, 2400, 1200 ou 300 bit/s. Le widget montre le numéro appelé, la vitesse obtenue et le trafic ; le détail apparaît en passant la souris dessus.
-
-## Codes et touches
-
-Tous les codes marchent depuis un poste de la maison. Le menu privé de la ligne fixe n’accepte que ceux marqués « Oui ».
-
-| Code | Action | Menu privé |
+| Code | Action | Privé |
 | --- | --- | --- |
-| \*102 | Annonce sur tous les téléphones ; Mitel : décrochage automatique | Oui |
-| \*271 | Mode nuit : activer ou couper | Oui |
-| \*272 | Mode nuit de la ligne fixe : couper jusqu’à nouvel ordre, ou remettre en automatique | Oui |
-| \*60 | Horloge parlante : heure, date, puis trois tops (0 pour quitter) | Oui |
-| \*701 | Allumer le PC | Oui |
-| \*702 | Météo | Oui |
-| \*880 | Menu des radios | Oui |
-| \*881, \*882, \*883 | 1Power, Klassiks, Nostalgie | Oui |
-| \*884 | Musique AirPlay | Oui |
-| \*97 | Écouter sa messagerie | Non |
-| \*98 | Écouter une autre boîte | Non |
-| \*80 + poste | Interphone | Non |
-| \*76 | Ne pas déranger | Non |
-| \*72, \*73 | Activer, couper le renvoi d’appel | Non |
-| \*30 | Bloquer un numéro | Non |
+| `*60` | Horloge parlante | Oui |
+| `*102` | Annonce sur tous les téléphones | Oui |
+| `*271` | Mode nuit : forcer l’état inverse | Oui |
+| `*272` | Mode nuit : couper ou remettre en automatique | Oui |
+| `*701` | Allumer le PC (Wake-on-LAN) | Oui |
+| `*702` | Météo | Oui |
+| `*880` | Menu des radios | Oui |
+| `*881`, `*882`, `*883` | 1Power, Klassiks, Nostalgie | Oui |
+| `*884` | Musique AirPlay | Oui |
+| `*885` | Commandes vocales | Non |
+| `*97`, `*98` | Messagerie du poste, autre boîte | Non |
+| `*80` + poste | Interphone | Non |
+| `*76` | Ne pas déranger | Non |
+| `*72`, `*73` | Renvoi d’appel : activer, couper | Non |
+| `*30` | Bloquer un numéro | Non |
+| `70` | Parquer un appel (places 71 à 78, 45 s) | Non |
 
-\*885 ouvre les commandes vocales. Il n’est pas accessible depuis le menu privé.
+### Contextes du dialplan
 
-Les renvois et la messagerie sont exclus du menu privé pour limiter les dégâts si son code fuit.
+Tous sont dans `/etc/asterisk/extensions_custom.conf`.
 
-### Touches des Mitel
+| Contexte | Rôle |
+| --- | --- |
+| `from-internal-custom` | Codes `*60`, `*272`, `*70x`, `*88x` et poste 19 |
+| `filtre-contacts` | Tri des appels de la ligne fixe |
+| `svi-prive` | Demande du code, puis menu privé |
+| `ivr-2-custom` | Touches ajoutées au menu privé |
+| `svi-radios` | Menu des radios |
+| `svi-retour` | Touche 0 : retour d’un cran |
+| `repondeur-maison` | Choix entre les boîtes 19 et 13 |
+| `airplay-appel` | Sonnerie au début d’un AirPlay |
+| `depuis-fusionpbx` | Numéros permis à FusionPBX |
+| `fixe-fusionpbx` | Ligne fixe pour FusionPBX, un appel à la fois |
+| `broadcast-announce` | Décrochage automatique pour les annonces |
 
-- **DECT :** ses réglages (annonces, annuaire, heure, langue, son) viennent de `yealink/w70b.cfg`, relu toutes les heures. Il décroche seul pour les annonces grâce à `account.1.auto_external_intercom = 2`, avec un seul combiné associé à la ligne.
-- **6867i :** la touche physique Annuaire (`hardkey10`) appelle la messagerie `*97` ; l’annuaire reste en bas de l’écran.
-- **Mitel :** ils relisent leur fichier chaque nuit vers 4 h (`auto resync mode: 1`).
-- **6920 et 6867i :** lignes Discord et Fixe, voyants des autres postes, DND, Météo, PC, Parquer, places 71 et 72, Interphone, trois radios, Nuit, Annonce, AirPlay, et Annuaire en bas de l’écran. Le 6867i a aussi Messages (\*97), Journal et Bis en bas de l’écran.
-- **6863i :** voyants des postes 17 et 14, et DND. Ses trois touches sont prises.
-- **Voyant AirPlay :** libre quand une musique est disponible, occupé sinon. Il marche sur tout téléphone avec une touche BLF réglée sur \*884.
-
-## Ligne fixe
+## 6. Ligne fixe
 
 ```mermaid
 flowchart TD
-    A[Appel sur la ligne fixe] --> B{Démarchage ?}
+    A[Appel entrant] --> B{Démarchage ?}
     B -->|oui| C[Raccroché]
     B -->|non| D{Contact connu ?}
-    D -->|non| E[Menu silencieux<br>15 s, sinon raccroche]
-    D -->|oui| F{Mode nuit ?}
-    E -->|touche 9| F
-    F -->|oui| G[Message de nuit]
-    F -->|non| H[Accueil<br>1 maison, 2 iPhone, 3 DECT]
-    G --> I[Répondeur<br>message envoyé sur Discord]
-    H --> I
-    H -->|9| J[Menu privé<br>protégé par un code]
+    D -->|non| E[IVR 4 : filtre<br>15 s]
+    D -->|oui| H[IVR 1 : accueil<br>1 maison, 2 iPhone, 3 DECT]
+    E -->|touche 9| F{Mode nuit ?}
+    E -->|rien| C
+    F -->|oui| G[IVR 3 : nuit]
+    F -->|non| H
+    G --> I[Boîte 19]
+    H -->|sans réponse| I
+    H -->|9| J[Code, puis<br>IVR 2 : privé]
+    G -->|9| J
+    I --> K[Message audio<br>sur Discord]
 ```
 
-Sans choix ou sans réponse à l’accueil, l’appel va au répondeur. La nuit, la touche 9 mène aussi au menu privé pendant le message.
+- **Route entrante :** `_0ZXXXXXXXX` vers `filtre-contacts`.
+- **Contacts connus :** groupe « Externes » de Contact Manager, lu par `contactmanager.agi`. Ils ont toujours l’accueil normal, même la nuit. Un numéro masqué passe par le filtre.
+- **Notification :** `appel-discord.py` annonce chaque appel accepté, avec le nom si c’est un contact.
+- **Répondeur :** `repondeur-discord.path` surveille les boîtes 19 et 13 et envoie chaque nouveau message. Durée maximale : 5 minutes.
+- **Démarchage :** préfixes 0162, 0163, 0270, 0271, 0377, 0378, 0424, 0425, 0568, 0569, 0937 à 0939, 0948, 0949 et 09475 à 09479, vers `app-blackhole`.
 
-- **Contacts connus :** numéros du groupe « Externes » de Contact Manager. Les numéros masqués passent par le menu silencieux.
-- **Démarchage :** les préfixes officiels sont raccrochés (0162, 0163, 0270, 0271, 0377, 0378, 0424, 0425, 0568, 0569, 0937 à 0939, 09475 à 09479, 0948, 0949).
-- **Mode nuit :** de 23 h à 7 h, heure de Paris. \*271 ou la touche Nuit force l’état jusqu’au changement d’horaire suivant. \*272 le coupe jusqu’à nouvel ordre, sans faire sonner l’AirPlay la nuit. Les contacts du groupe « Externes » ont toujours l’accueil normal, même la nuit.
-- **Répondeur :** boîte 19, réservée à la ligne fixe. Chaque nouveau message est envoyé en audio sur Discord, comme ceux de la boîte 13.
-- **Appel reçu :** chaque appel de la ligne fixe est annoncé sur Discord, avec le numéro et le nom si c’est un contact. Les numéros de démarchage bloqués ne sont pas annoncés.
+### Mode nuit
 
-### Menu privé
+Time Condition 1, de 23 h à 7 h (heure de Paris).
+
+| Valeur de `TC/1` | Effet |
+| --- | --- |
+| Vide | Horaire automatique |
+| `true` ou `false` | Forcé par `*271`, jusqu’au changement d’horaire suivant |
+| `false_sticky` | Coupé par `*272`, jusqu’à nouvel ordre |
+
+### Menu privé (IVR 2)
+
+Le code est une clé de la famille `SVI` de la base Asterisk.
 
 | Touche | Action |
 | --- | --- |
 | 1, 2 | Discord Home Lab, Discord Zeub |
-| 3 | Météo, puis retour au menu |
-| 4 | Allumer le PC, puis retour au menu |
+| 3, 4 | Météo, allumer le PC |
 | 5 | Radios et AirPlay |
-| 6 | Écouter la liste des codes étoile |
-| 7 | Écouter la liste des postes |
-| 8 | Demander un poste FusionPBX (300 à 309), puis l’appeler |
-| 9 | Modem : Internet (1001) |
-| 99 | Modem : web d’autrefois (1002) |
-| 0 | Revenir en arrière |
-| Numéro de poste | Appeler ce poste directement |
+| 6, 7 | Écouter la liste des codes, des postes |
+| 8 | Demander un poste FusionPBX (300 à 309) |
+| 9, 99 | Modem : Internet (1001), web d’autrefois (1002) |
+| 0 | Revenir d’un cran |
+| Poste | Appeler directement ce poste |
 
-Dans tous les sous-menus, 0 revient d’un cran : de la musique au menu des radios, puis au menu privé, puis à l’accueil.
+Les renvois, la messagerie et l’interception en sont exclus, pour limiter les dégâts si le code fuit.
 
-## Musique
+## 7. FusionPBX
 
-Pour envoyer de la musique, choisir « Téléphones » dans le menu AirPlay de l’iPhone. Le volume se règle sur le téléphone.
+Standard d’essai sous FreeSWITCH, relié au FreePBX par le trunk `FusionPBX` (profil externe, port 5080).
 
-- **Titre à l’écran :** le téléphone qui écoute affiche « Titre - Artiste », mis à jour à chaque morceau. Les Mitel ont besoin de `sip update callerid: 1` dans leur fichier.
-- **Appel automatique :** quand la musique commence, les postes 11 et 13 à 17 sonnent 25 secondes. Le premier qui décroche écoute.
-- **Pas d’appel :** en mode nuit, si un téléphone écoute déjà, ou après une pause de moins de 5 minutes.
-- **Écouter plus tard :** \*884, ou touche 4 du menu des radios. Plusieurs postes peuvent écouter ensemble.
-- **Radios :** 1Power, Nostalgie et Klassiks, par \*880 ou en direct. Elles servent aussi de musique d’attente.
+| Numéro | Appareil | Messagerie |
+| --- | --- | --- |
+| 301 | DECT, ligne 2 | Oui |
+| 303 | Prise FXS 3 | Non |
+| 304 | Prise FXS 4 | Non |
+| 305 | Mitel 6863i, ligne 2 | Oui |
+| 306 | Mitel 6867i, ligne 2 | Oui |
+| 307 | Mitel 6920, ligne 2 | Oui |
 
-Les Mitel reçoivent le son sans compression (L16, 16 kHz mono). Le DECT et le Sangoma utilisent le G722. Cette limite vient des téléphones : au-delà, il faut une enceinte.
+Numéros permis depuis un poste FusionPBX :
 
-## Photos des contacts
-
-Le 6867i, le 6920 et le Sangoma demandent une image selon le numéro : `http://10.19.13.1/photos/<numéro>.png` (PNG 150 x 150, réseau local seulement). Un numéro extérieur sans photo affiche « Ligne fixe ».
-
-- **Fichiers :** `/var/lib/photos-contacts` sur le FreePBX, servis par `photos/photos.conf`.
-- **Refaire les images :** `python photos/photos.py photos.tar` sous Windows, puis extraire l’archive dans ce dossier.
-- **Ajouter quelqu’un :** déposer une image nommée d’après son numéro, par exemple `0612345678.png`.
-- **Réglage des téléphones :** `image server uri` sur les Mitel, `P23280` sur le Sangoma. L’End Point Manager remet l’ancienne adresse si on régénère le fichier du Sangoma.
-
-## Annuaire
-
-Les contacts se gèrent à un seul endroit : FreePBX, menu Admin, Contact Manager, groupe « Externes ».
-
-| Où ils apparaissent | Mise à jour |
+| Composer | Destination |
 | --- | --- |
-| Touche Annuaire du 6920 et du 6867i | Immédiate |
-| Annuaire distant du Yealink | À l’ouverture de l’annuaire |
-| Nom affiché lors d’un appel | Au prochain appel |
-| Accès direct à l’accueil | Au prochain appel |
-| Annuaire copié dans les Mitel (directory.csv) | Fichier refait toutes les 10 minutes, lu au redémarrage du téléphone |
+| 10 à 17, `*60` | Postes du FreePBX, horloge |
+| 7 + 4 chiffres | Discord |
+| 9 + numéro | Ligne fixe, un appel à la fois |
+| `*97` | Messagerie FusionPBX, voix françaises |
 
-Adresses de l’annuaire en direct, accessibles seulement depuis le réseau local :
+Par la ligne fixe, seuls les numéros français en 01 à 07 et 09 et les urgences (15, 17, 18, 112, 114) sont permis. Les 08, les autres numéros courts et l’international sont refusés.
 
-- **Mitel :** `http://10.19.13.1/admin/ajax.php?module=mitelconfig&command=phonebook`
-- **Yealink :** la même adresse, suivie de `&format=yealink`
+## 8. Serveur modem
 
-## Reconnaissance vocale
+`fets-modem` répond aux modems en SIP avec [D-Modem](https://github.com/D-Modem/D-Modem), puis ouvre une session PPP. Le modem du PC se branche sur la prise FXS 2.
 
-Composer \*885, parler après le bip, puis se taire deux secondes. Le téléphone répond « D’accord », exécute la commande ou relit le texte, et l’envoie sur Discord.
+| | 1001 | 1002 | 1003 |
+| --- | --- | --- | --- |
+| Accès | Internet | Web d’autrefois | Internet et maison |
+| Utilisateur | `internet` | `internet` | `local` |
+| Port SIP | 5060 | 5062 | 5064 |
+| Interface | `ppp0` | `ppp1` | `ppp2` |
+| Serveur | 192.168.77.1 | 192.168.78.1 | 192.168.79.1 |
+| Client | 192.168.77.2 | 192.168.78.2 | 192.168.79.2 |
+| DNS | 1.1.1.1, 9.9.9.9 | 192.168.78.1 | 1.1.1.1, 9.9.9.9 |
 
-Après une radio (touche 0) ou la météo, le téléphone dit « Je vous écoute » et attend la commande suivante. Sans parole pendant 25 secondes environ, il raccroche.
+- **Services :** `dmodemd@N` (modem) et `fets-modem@N` (PPP), avec N = 0, 1 ou 2. Réglages dans `/etc/fets-modem/N.env`.
+- **Limites :** un appel à la fois par numéro, coupé après 30 minutes sans activité.
+- **Pare-feu :** nftables, table `inet fets`, tout refusé par défaut. Seul `ppp2` atteint `10.19.0.0/16`. Le port 25 sortant est bloqué.
+- **1200 bit/s et moins :** temporisations PPP allongées, MTU et MRU à 296.
+- **Débits mesurés entre modems logiciels :** 56 000 bit/s en réception, 33 600 bit/s en envoi.
 
-| Exemple de phrase | Action |
+### Web d’autrefois (1002)
+
+nftables redirige le port 80 vers WaybackProxy (8888). `dnsmasq` répond `192.168.78.1` à tous les noms.
+
+| Adresse | Fonction |
 | --- | --- |
-| « Mets la radio Nostalgie » | Lance la radio (aussi 1Power et Klassiks) |
-| « Mets la musique AirPlay » | Lance AirPlay |
-| « Mets la radio » | Menu des radios |
-| « Donne-moi la météo » | Bulletin météo |
-| « Appelle le 6920 » | Poste 17 (aussi 6867 et 6863) |
+| `http://annee` | Choisir l’année, de 1996 à aujourd’hui |
+| `http://recherche` | Chercher un site dans l’index des archives |
+
+- **Page absente :** la copie la plus proche s’ouvre, même d’une autre année. `http://annee` montre la vraie date des dernières pages.
+- **Moteurs d’époque :** la recherche marche aussi dans les vieilles pages de Google, Yahoo et AltaVista.
+- **Limites :** HTTP seulement, pas d’autres formulaires que la recherche.
+
+### Composer depuis un modem
+
+| Depuis | Numéro à composer |
+| --- | --- |
+| Prise FXS 2 | `1001`, `1002` ou `1003` |
+| Extérieur, contact connu | `LIGNE,,,,,9,,CODE#,,9` |
+| Extérieur, autre numéro | `LIGNE,,,,,9,,,9,,CODE#,,9` |
+
+Finir par `99` au lieu de `9` pour le 1002. Une virgule vaut environ 2 secondes. `ATX3` évite d’attendre la tonalité. Ces séquences sont calculées d’après la durée des messages.
+
+### PC d’essai (VM 117)
+
+Debian 13 avec Xfce et un modem virtuel, poste 1004. Le script `modem/pc/ouvrir-pc.ps1` ouvre son écran.
+
+| Vitesse choisie | Norme | `AT+MS` |
+| --- | --- | --- |
+| 56000 | V.90 | `90` |
+| 33600 | V.34 | `34,0,2400,33600` |
+| 28800 | V.34 | `34,0,2400,28800` |
+| 14400 | V.32bis | `132,0,4800,14400` |
+| 9600 | V.32bis | `132,0,4800,9600` |
+| 2400 | V.22bis | `122,0,1200,2400` |
+| 1200 | V.22 | `22,0,1200,1200` |
+| 300 | V.21 | `21,0,300,300` |
+
+La vitesse est dans `~/.config/modem-vitesse`, lue à chaque appel. Le widget de la barre montre le numéro, la vitesse obtenue et le trafic.
+
+## 9. Musique et radios
+
+```mermaid
+flowchart LR
+    A[iPhone<br>AirPlay] -->|5000| B[shairport-sync]
+    B -->|tube /flux| C[relais.py]
+    C -->|8069| D[radio-hd<br>ffmpeg]
+    D -->|slin16| E[Musique d’attente<br>airplay-hd]
+    E --> F[Téléphones]
+```
+
+| Classe | Source | Gain |
+| --- | --- | --- |
+| `1power-hd` | live.powerhitz.com | −3,1 dB |
+| `klassiks-hd` | icecast.skyrock.net | −8,1 dB |
+| `nostalgie-hd` | streaming.nrjaudio.fm | −4,1 dB |
+| `airplay-hd` | fets-host, port 8069 | −7 dB |
+
+- **Format :** mono, 16 kHz, 16 bits. Les Mitel le reçoivent sans compression (L16), le DECT et le Sangoma en G.722.
+- **Appel automatique :** le service `airplay-appel` fait sonner les postes 11 et 13 à 17 pendant 25 secondes.
+- **Pas d’appel :** en mode nuit, si un poste écoute déjà, ou après une pause de moins de 5 minutes.
+- **Titre à l’écran :** « Titre - Artiste ». Les Mitel ont besoin de `sip update callerid: 1`.
+- **Durée :** une heure au maximum par station depuis le menu des radios.
+
+## 10. Annuaire et photos
+
+Source unique : FreePBX, Admin, Contact Manager, groupe « Externes ».
+
+| Utilisation | Mise à jour |
+| --- | --- |
+| Touche Annuaire (6920, 6867i) | Immédiate |
+| Annuaire distant du Yealink | À l’ouverture |
+| Nom affiché, accès à l’accueil | Au prochain appel |
+| `directory.csv` des Mitel | Toutes les 10 min, lu au démarrage |
+
+Annuaire en direct, réservé au réseau local (ajouter `&format=yealink` pour le DECT) :
+
+```text
+http://10.19.13.1/admin/ajax.php?module=mitelconfig&command=phonebook
+```
+
+Photos : `http://10.19.13.1/photos/<numéro>.png`, PNG de 150 x 150, réseau local seulement.
+
+- **Fichiers :** `/var/lib/photos-contacts`, servis par `photos/photos.conf`. Un numéro extérieur sans photo reçoit `externe.png`.
+- **Refaire les images :** `python photos/photos.py photos.tar`, puis extraire l’archive dans ce dossier.
+- **Réglages :** `image server uri` sur les Mitel, `P23280` sur le Sangoma.
+
+## 11. Reconnaissance vocale
+
+`*885` enregistre la phrase (fin après 2 secondes de silence), `reconnaissance.py` l’envoie à fets-host, puis exécute la commande ou relit le texte.
+
+| Paramètre | Valeur |
+| --- | --- |
+| Moteur | faster-whisper 1.2.1, modèle `small` |
+| Limites du conteneur | 4 cœurs, 2 Go |
+| Temps de réponse | Environ 2 s pour une phrase de 3 à 4 s |
+| Phrase | 20 s au maximum |
+| Phrases par appel | 20 |
+| Données | Son traité en local, texte envoyé sur Discord |
+
+| Exemple | Action |
+| --- | --- |
+| « Mets la radio Nostalgie » | Radio (aussi 1Power, Klassiks) |
+| « Mets la musique AirPlay » | AirPlay |
+| « Donne-moi la météo » | Météo |
+| « Appelle le 6920 » | Poste 17 |
 | « Appelle la petite chambre » | Poste 13 |
-| « Appelle le téléphone sans fil » | Poste 14 |
-| « Appelle mon iPhone » | Poste 12 |
-| « Appelle la tour » | Poste 11 |
-| « Appelle tout le monde » | Groupe maison, 10 |
+| « Appelle tout le monde » | Groupe 10 |
 | « Appelle le poste 15 » | Le poste indiqué |
-| « Quitter » ou « Au revoir » | Raccroche |
+| « Au revoir » | Raccroche |
 
-Les numéros extérieurs et les urgences ne peuvent pas être appelés à la voix.
+Les mots reconnus sont dans `reconnaissance.py`, listes `RADIOS`, `POSTES`, `METEO` et `QUITTER`. Les numéros extérieurs et les urgences sont exclus.
 
-Les mots reconnus se modifient dans /var/lib/asterisk/agi-bin/reconnaissance.py, listes RADIOS, POSTES, METEO et QUITTER.
-
-- **Moteur :** faster-whisper 1.2.1, modèle small, sur fets-host. Le son reste sur le réseau local ; seul le texte part sur Discord.
-- **Temps de réponse :** environ 2 secondes pour une phrase de 3 à 4 secondes.
-- **Mémoire :** 1,1 Go utilisé, 2 Go au maximum.
-- **Limite :** 20 secondes par phrase, vingt phrases relues par appel.
-
-### Changer de machine
-
-Prévoir 2 Go de mémoire libre. Le processeur doit avoir AVX2 (type « host » dans Proxmox).
-
-1. Copier le dossier /root/reconnaissance de fets-host sur la nouvelle machine.
-2. Sur la nouvelle machine, démarrer le service. Le modèle (486 Mo) se télécharge tout seul.
-3. Sur le FreePBX, indiquer la nouvelle adresse. L’effet est immédiat.
-4. Essayer \*885, puis arrêter l’ancien service sur fets-host.
+**Changer de machine** (2 Go de mémoire libre et AVX2) : copier `/root/reconnaissance`, puis :
 
 ```bash
-# 2. nouvelle machine
+# Nouvelle machine : le modèle (486 Mo) se télécharge seul
 cd /root/reconnaissance && docker compose up -d --build
-# 3. FreePBX
-sed -i 's#^SERVEUR=.*#SERVEUR=http://NOUVELLE_ADRESSE:8071#' /etc/fets-reconnaissance.conf
-# 4. fets-host
+# FreePBX : effet immédiat
+sed -i 's#^SERVEUR=.*#SERVEUR=http://ADRESSE:8071#' /etc/fets-reconnaissance.conf
+# Ancienne machine
 cd /root/reconnaissance && docker compose down
 ```
 
-## Supervision
+## 12. Supervision
 
-Zabbix surveille le FreePBX, le FusionPBX, le SPA8800, le switch, les Mitel, la base DECT, le serveur modem et le proxy du web d’autrefois. Le tableau de bord « Fets » est à l’adresse [10.19.13.254:8068](http://10.19.13.254:8068).
+Zabbix 7.0 : [10.19.13.254:8068](http://10.19.13.254:8068), tableau « Fets ». Les alertes de gravité Moyenne ou plus partent sur Discord.
 
-FusionPBX a son agent (port 10050, ouvert pour fets-host seulement) et son relevé (`fusionpbx-etat`). Pour le remettre dans Zabbix s’il en a été retiré (le mot de passe Admin est demandé) :
+| Page du tableau | Contenu |
+| --- | --- |
+| Vue d’ensemble | Appareils, postes, problèmes en cours |
+| Ligne fixe | Appels, mode nuit, répondeur, tension |
+| Modems et web d’autrefois | État, vitesse, volume, proxy |
+| Serveurs et sauvegardes | Proxmox, sauvegardes, services, Internet |
+
+### Relevés
+
+| Machine | Script | Mesures |
+| --- | --- | --- |
+| FreePBX | `asterisk-etat` | Postes, trunks, tension de la ligne |
+| FreePBX | `ligne-fixe-etat` | Appels, mode nuit, répondeur |
+| FusionPBX | `fusionpbx-etat` | FreeSWITCH, postes 30x, liaison |
+| fets-modem | `modem-etat` | Numéros 1001 à 1003, proxy |
+| neptune | `proxmox-etat` | Machines, disque, sauvegardes |
+| fets-host | `services-etat` | Conteneurs Docker |
+
+Les scripts sont dans `/usr/local/bin` et répondent en JSON à l’agent Zabbix (10050). Aucun numéro de téléphone ni adresse de site n’est enregistré.
+
+### Principales alertes
+
+| Domaine | Seuil |
+| --- | --- |
+| Ligne fixe | Tension proche de 0 V, ou occupée plus de 2 h |
+| Modem | Service arrêté 5 min, ou 5 mots de passe refusés |
+| Sauvegarde | Échec, ou aucune depuis 30 h |
+| Machine sans copie récente | Plus de 12 h |
+| Stockage | Rempli à plus de 90 % |
+| Disque du Proxmox | Erreurs, usure à 90 %, ou 75 °C pendant 30 min |
+| Processeur du Proxmox | 90 °C pendant 10 min |
+| Internet, routeur | Aucune réponse pendant 3 min |
+| Discord | Injoignable pendant 5 min |
+
+### Surveillance de Zabbix et résumé
+
+| Service | Machine | Fonctionnement |
+| --- | --- | --- |
+| `guetteur-zabbix` | FreePBX | Toutes les 5 min : prévient sur Discord si Zabbix est muet depuis 10 min |
+| `resume-quotidien` | fets-host | 9 h : appels, modems, sauvegarde et problèmes de la veille |
+
+### Ajouter les relevés à Zabbix
+
+Les scripts demandent le mot de passe Admin et peuvent être relancés : ils ne créent que ce qui manque.
 
 ```bash
 # Sur fets-host
+python3 -I /root/supervision/ajouter-supervision.py
 python3 -I /root/supervision/ajouter-fusionpbx.py
 ```
 
-Le tableau a trois pages : la vue d’ensemble, « Ligne fixe » (appel en cours, appels du jour, mode nuit, répondeur, tension) et « Modems et web d’autrefois » (état, vitesse, durée et volume de chaque numéro, activité du proxy). Aucun numéro de téléphone ni adresse de site n’est enregistré. Les relevés viennent de `ligne-fixe-etat` (FreePBX) et de `modem-etat` (fets-modem). Pour ajouter ces pages, ou les remettre si elles ont été supprimées :
+## 13. Sauvegardes
+
+| Paramètre | Valeur |
+| --- | --- |
+| Outil | `vzdump`, mode snapshot, compression zstd |
+| Horaire | Chaque nuit à 1 h 30, rattrapée si elle est manquée |
+| Contenu | Toutes les machines, sauf le modèle 9000 |
+| Destination | Stockage distant `hetzner-sftp` |
+| Conservation | 7 jours, 4 semaines, 2 mois |
+
+**Restaurer :** Proxmox, stockage `hetzner-sftp`, onglet Backups, bouton Restore. Choisir un autre VMID pour garder l’original.
+
+Les copies faites avant chaque modification sont dans `/root/backup-*` sur le FreePBX, donc sur le même disque.
+
+## 14. Exploitation
+
+**FreePBX : état et relecture d’un poste**
 
 ```bash
-# Sur fets-host
-python3 -I /root/supervision/ajouter-ligne-modem.py
+asterisk -rx "pjsip show contacts"
+asterisk -rx "pjsip send notify aastra-check-cfg endpoint 16"
 ```
 
-Deux types d’alertes arrivent sur Discord :
-
-- les pannes et leur fin, envoyées par Zabbix ;
-- les messages du répondeur, envoyés par le FreePBX.
-
-## Opérations courantes
-
-Les commandes se lancent en root sur le FreePBX, sauf indication contraire.
-
-**Changer le code du menu privé** (remplacer les deux valeurs) :
+**FreePBX : changer le code du menu privé**
 
 ```bash
 asterisk -rx "database put SVI NOUVEAU_CODE 1"
 asterisk -rx "database del SVI ANCIEN_CODE"
-asterisk -rx "database show SVI"
 ```
 
-**Couper l’appel automatique AirPlay**, puis le remettre :
+**FreePBX : couper, puis remettre l’appel automatique AirPlay**
 
 ```bash
 asterisk -rx "database put AIRPLAY appel 0"
 asterisk -rx "database del AIRPLAY appel"
 ```
 
-**Mettre à jour le module Mitel Control :**
+**FreePBX : mettre à jour le module Mitel Control**
 
 ```bash
 cd /root/Mitel_Control && ./update.sh
 ```
 
-**Relancer l’AirPlay ou Zabbix** (sur fets-host) :
+**fets-host : relancer un service**
 
 ```bash
 cd /root/airplay && docker compose restart
 cd /root/supervision && docker compose restart
 ```
 
-**Modifier un réglage de Mitel :** changer le poste dans le module Mitel Control du FreePBX, puis « Reboot Selected ». En ligne de commande : `asterisk -rx "pjsip send notify aastra-check-cfg endpoint 16"`. Le téléphone ne redémarre que si son fichier a changé ; pour le forcer, donner son mot de passe web.
+**fets-host : voir le résumé quotidien sans l’envoyer**
 
-## Dépannage
+```bash
+/root/supervision/resume-quotidien.py --afficher
+```
 
-| Symptôme | À vérifier |
+**neptune : mots de passe du serveur modem** (lire, puis changer)
+
+```bash
+pct exec 116 -- cat /root/acces-modem.txt
+pct exec 116 -- /usr/local/bin/modem-mot-de-passe internet
+pct exec 116 -- /usr/local/bin/modem-mot-de-passe local
+```
+
+**fets-modem : suivre un appel**
+
+```bash
+journalctl -f -u 'dmodemd@*' -u 'fets-modem@*' -u wayback
+```
+
+## 15. Dépannage
+
+| Symptôme | Vérification |
 | --- | --- |
-| Un poste ne reçoit plus d’appels | `asterisk -rx "pjsip show contacts"` : l’adresse doit être celle du téléphone. Un même numéro enregistré sur deux appareils bloque le poste. |
-| « Téléphones » absent de la liste AirPlay | iPhone sur le même réseau, puis `docker compose ps` dans /root/airplay |
-| Les téléphones ne sonnent pas au début d’un AirPlay | Mode nuit, pause de moins de 5 minutes, ou `journalctl -u airplay-appel` |
-| Un contact tombe sur le menu silencieux | Son numéro doit être dans le groupe « Externes » |
-| Une touche ou un réglage de Mitel n’apparaît pas | Redémarrer le téléphone |
+| Un poste ne sonne plus | `pjsip show contacts` : l’adresse doit être celle du téléphone |
+| Discord muet | `pjsip show registrations` : état « Registered » |
+| Un contact tombe sur le filtre | Son numéro manque dans le groupe « Externes » |
+| Un réglage de Mitel n’apparaît pas | Forcer la relecture, ou redémarrer le poste |
+| La ligne fixe raccroche seule | SPA8800, « Last PSTN Disconnect Reason » |
+| « Téléphones » absent d’AirPlay | `docker compose ps` dans `/root/airplay` |
+| AirPlay ne fait pas sonner | Mode nuit, ou `journalctl -u airplay-appel` |
 | Pas de message vocal sur Discord | `journalctl -u repondeur-discord` |
-| La ligne fixe raccroche toute seule | Page du SPA8800, « Last PSTN Disconnect Reason ». Si « Disconnect Tone », allonger Disconnect Tone de Line 1 (5 secondes) |
-| Écho ou volume de la ligne fixe | Gains de Line 1 sur le SPA8800 : −3 vers la ligne, 0 vers la maison |
-| Le modem ne se connecte pas | Sur fets-modem : `journalctl -u 'dmodemd@*' -u 'fets-modem@*'`. Essayer une vitesse plus basse sur le PC |
-| Zabbix ou AirPlay injoignable | État des services : `docker ps` sur fets-host |
-
-## Fichiers et services
-
-| Machine | Emplacement | Contenu |
-| --- | --- | --- |
-| FreePBX | /etc/asterisk/extensions\_custom.conf | Menu privé, radios, AirPlay, filtre des contacts, codes 70x et 88x |
-| FreePBX | /etc/asterisk/musiconhold\_custom.conf | Flux des radios et de l’AirPlay |
-| FreePBX | /etc/asterisk/confbridge\_custom.conf | Réglage de la voix pendant les annonces |
-| FreePBX | /tftpboot | Un fichier .cfg par Mitel, nommé par adresse MAC |
-| FreePBX | /var/lib/asterisk/sounds/custom et fr/custom | Messages vocaux des menus (voix Piper) |
-| FreePBX | /var/lib/asterisk/agi-bin | horloge.py, meteo.py, reconnaissance.py et appel-discord.py |
-| FreePBX | /usr/local/bin | radio-hd, airplay-appel, repondeur-discord, asterisk-etat, ligne-fixe-etat |
-| FreePBX | /root/Mitel\_Control | Copie du dépôt, pour les mises à jour |
-| fets-host | /root/airplay | Récepteur AirPlay et relais (port 8069, réservé au FreePBX) |
-| fets-host | /root/supervision | Zabbix |
-| fets-host | /root/reconnaissance | Reconnaissance vocale (port 8071, réservé au FreePBX) |
-| fets-host | /root/Mitel_Control | Application web Mitel Control (port 8067) |
-| fets-modem | /opt/dmodem, /opt/wayback et /etc/fets-modem | Modem logiciel, proxy WaybackProxy et comptes SIP (fichiers d’origine dans `modem/`) |
-| fets-modem | /usr/local/bin/modem-etat | Relevé des modems et du proxy pour Zabbix |
-| fets-pc-modem | /opt/dmodem, /etc/ppp et ~/.config/modem.env | Modem virtuel et icônes (fichiers d’origine dans `modem/pc/`, à installer avec `installer.sh`) |
-| GitHub | Ce dépôt | Application web, module FreePBX, AirPlay, supervision, reconnaissance vocale et documentation |
-
-Services du FreePBX : `freepbx`, `tftpd-hpa`, `airplay-appel`, `repondeur-discord.path`, `zabbix-agent`.
-
-Les sauvegardes faites avant chaque modification sont dans /root/backup-\* sur le FreePBX. Elles sont sur la même machine : elles ne protègent pas d’une panne de disque.
-
-## À faire
-
-**Urgences : garder un portable à portée.** Composer 15 ou 17 fait sonner un Mitel, pas le SAMU ni la police. Le 9 suivi du 112 devrait sortir par la ligne fixe, mais cela n’a jamais été testé.
-
-- [ ] Créer une sauvegarde automatique du FreePBX sur une autre machine
-- [ ] Réserver les adresses DHCP du W70B et du 6863i
-- [ ] Activer l’interphone automatique sur le combiné DECT et l’essayer avec \*102
+| Le modem ne se connecte pas | Journal de `dmodemd@N`, puis une vitesse plus basse |
+| Page absente au 1002 | `journalctl -u wayback` : `[+]` = copie remplacée |
+| Zabbix injoignable | `docker ps` sur fets-host |
+| FusionPBX muet | `fs_cli -x "sofia status"` |
 
 Limites connues :
 
 - La voix d’un portable qui passe par la ligne fixe reste moyenne pendant les annonces.
-- Le FreePBX ne peut pas envoyer d’e-mail (port 25 bloqué) : les notifications passent par Discord.
+- Le FreePBX n’envoie pas d’e-mail (port 25 bloqué) : les notifications passent par Discord.
+
+## 16. Fichiers et services
+
+### FreePBX
+
+| Emplacement | Contenu |
+| --- | --- |
+| `/etc/asterisk/extensions_custom.conf` | Dialplan |
+| `/etc/asterisk/musiconhold_custom.conf` | Radios et AirPlay |
+| `/etc/asterisk/confbridge_custom.conf` | Voix des annonces |
+| `/etc/asterisk/pjsip.identify_custom.conf` | Règle de la prise FXS 2 |
+| `/tftpboot` | Réglages des téléphones |
+| `/var/lib/asterisk/agi-bin` | Horloge, météo, voix, Discord |
+| `/var/lib/asterisk/sounds/custom` | Messages des menus (voix Piper) |
+| `/usr/local/bin` | Relevés, `radio-hd`, `airplay-appel` |
+
+Services : `freepbx`, `tftpd-hpa`, `airplay-appel`, `repondeur-discord.path`, `guetteur-zabbix.timer`, `zabbix-agent`, `fail2ban`.
+
+### fets-host
+
+| Emplacement | Contenu |
+| --- | --- |
+| `/root/airplay` | Récepteur AirPlay et relais |
+| `/root/supervision` | Zabbix, scripts d’ajout, résumé |
+| `/root/reconnaissance` | Reconnaissance vocale |
+| `/root/Mitel_Control` | Mitel Control, copie du dépôt |
+
+Services : un projet Docker Compose par dossier, `resume-quotidien.timer`, `zabbix-agent`.
+
+### fets-modem
+
+| Emplacement | Contenu |
+| --- | --- |
+| `/opt/dmodem` | Modem logiciel |
+| `/opt/wayback` | WaybackProxy et `fets-wayback.py` |
+| `/etc/fets-modem` | Réglages des trois numéros |
+| `/etc/nftables.conf` | Pare-feu |
+
+Services : `dmodemd@0` à `@2`, `fets-modem@0` à `@2`, `wayback`, `dnsmasq`, `nftables`, `zabbix-agent`.
+
+### Ce dépôt
+
+| Dossier | Contenu |
+| --- | --- |
+| Racine | Application web Mitel Control (Flask) |
+| `freepbx/` | Module FreePBX |
+| `airplay/`, `horloge/`, `photos/` | Musique, horloge, photos |
+| `reconnaissance/`, `repondeur/` | Voix, notifications d’appel |
+| `modem/`, `modem/pc/` | Serveur modem, PC d’essai |
+| `supervision/` | Zabbix, relevés, guetteur, résumé |
+| `yealink/` | Modèle de la base DECT |

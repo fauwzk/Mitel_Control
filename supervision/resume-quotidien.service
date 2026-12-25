@@ -1,0 +1,8 @@
+[Unit]
+Description=Resume quotidien sur Discord
+After=docker.service
+[Service]
+Type=oneshot
+ExecStart=/root/supervision/resume-quotidien.py
+Restart=on-failure
+RestartSec=600

@@ -1,0 +1,6 @@
+[Unit]
+Description=Previent sur Discord quand Zabbix ne surveille plus
+[Service]
+Type=oneshot
+User=asterisk
+ExecStart=/usr/local/bin/guetteur-zabbix

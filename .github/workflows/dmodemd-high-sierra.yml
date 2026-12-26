@@ -1,0 +1,39 @@
+# Construit dmodemd (projet D-Modem, AGPL-3.0) pour macOS 10.13 : le fichier du projet demande macOS 11.
+name: dmodemd pour High Sierra
+on:
+  workflow_dispatch:
+  push:
+    paths: [.github/workflows/dmodemd-high-sierra.yml]
+permissions:
+  contents: read
+jobs:
+  construire:
+    runs-on: macos-15-intel
+    timeout-minutes: 45
+    env:
+      DMODEM: 5050753a9c8fc6a12bbd94a289c51084dbdbcde4
+    steps:
+      - name: Source
+        run: |
+          git init -q d-modem && cd d-modem
+          git fetch -q --depth 1 https://github.com/D-Modem/D-Modem.git $DMODEM
+          git checkout -q FETCH_HEAD && git submodule update --init --recursive --depth 1
+      - name: Construction
+        run: |
+          cd d-modem
+          cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=x86_64 -DCMAKE_OSX_DEPLOYMENT_TARGET=10.13 \
+            -DCMAKE_DISABLE_FIND_PACKAGE_GTest=ON -DCMAKE_CXX_FLAGS=-Werror=unguarded-availability -DCMAKE_C_FLAGS=-Werror=unguarded-availability
+          cmake --build build --target dmodemd -j "$(sysctl -n hw.ncpu)"
+      - name: Vérification
+        run: |
+          mkdir sortie && cp "$(find d-modem/build -name dmodemd -type f -perm +111 | head -1)" sortie/
+          cd sortie && strip -x dmodemd && codesign -f -s - dmodemd
+          vtool -show-build dmodemd; otool -L dmodemd; ./dmodemd --version
+          vtool -show-build dmodemd | grep -qE '(minos|version) 10\.13'
+          ! otool -L dmodemd | grep -E '/usr/local|/opt/'
+          shasum -a 256 dmodemd | tee SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dmodemd-macos10.13
+          path: sortie/
+          retention-days: 30

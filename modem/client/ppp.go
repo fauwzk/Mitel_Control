@@ -4,10 +4,10 @@ import (
 	"bytes"
 	"context"
 	"crypto/md5"
+	"crypto/rand"
 	"encoding/binary"
 	"errors"
 	"io"
-	"math/rand/v2"
 	"net/netip"
 	"sync"
 	"sync/atomic"
@@ -61,8 +61,10 @@ type PPP struct {
 }
 
 func nouveauPPP(flux io.ReadWriter, utilisateur, passe string, lent bool) *PPP {
+	var m [4]byte
+	rand.Read(m[:])
 	p := &PPP{flux: flux, utilisateur: utilisateur, passe: passe, mru: 1500, relance: 3 * time.Second,
-		accm: 0xffffffff, magie: rand.Uint32(), Pret: make(chan struct{}), MTU: 1500}
+		accm: 0xffffffff, magie: binary.BigEndian.Uint32(m[:]), Pret: make(chan struct{}), MTU: 1500}
 	if lent { // mêmes réglages que fets-modem.py à 1200 bit/s et moins
 		p.mru, p.relance = 296, 12*time.Second
 	}
@@ -76,7 +78,7 @@ func nouveauPPP(flux io.ReadWriter, utilisateur, passe string, lent bool) *PPP {
 var tableFCS = func() (t [256]uint16) {
 	for i := range t {
 		v := uint16(i)
-		for range 8 {
+		for k := 0; k < 8; k++ {
 			if v&1 != 0 {
 				v = v>>1 ^ 0x8408
 			} else {
@@ -343,7 +345,9 @@ func (p *PPP) recevoirLCP(code, id byte, d []byte) error {
 		for _, o := range decoder(d) {
 			switch {
 			case o.t == 1 && len(o.d) == 2:
-				mtu = min(mtu, binary.BigEndian.Uint16(o.d))
+				if v := binary.BigEndian.Uint16(o.d); v < mtu {
+					mtu = v
+				}
 			case o.t == 2 && len(o.d) == 4:
 				accm = binary.BigEndian.Uint32(o.d)
 			case o.t == 3 && bytes.Equal(o.d, []byte{0xc2, 0x23, 5}):
@@ -369,7 +373,10 @@ func (p *PPP) recevoirLCP(code, id byte, d []byte) error {
 		p.verrou.Lock()
 		p.accm = accm
 		p.verrou.Unlock()
-		p.MTU, p.auth, p.lcpLui = min(mtu, p.mru), auth, true
+		if p.mru < mtu {
+			mtu = p.mru
+		}
+		p.MTU, p.auth, p.lcpLui = mtu, auth, true
 		return p.lcpOuvert()
 	case confAck:
 		if id == p.id && !p.lcpMoi {
@@ -385,7 +392,10 @@ func (p *PPP) recevoirLCP(code, id byte, d []byte) error {
 		p.controle(protoLCP, termAck, id, nil)
 		return errors.New("le serveur modem a raccroché")
 	case echoReq:
-		return p.controle(protoLCP, echoRep, id, append(binary.BigEndian.AppendUint32(nil, p.magie), d[min(4, len(d)):]...))
+		if len(d) < 4 {
+			return nil
+		}
+		return p.controle(protoLCP, echoRep, id, append(binary.BigEndian.AppendUint32(nil, p.magie), d[4:]...))
 	}
 	return nil
 }

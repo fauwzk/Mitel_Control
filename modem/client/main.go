@@ -14,7 +14,6 @@ import (
 	"net"
 	"net/http"
 	"os"
-	"os/exec"
 	"os/signal"
 	"path/filepath"
 	"strings"
@@ -42,6 +41,8 @@ type Client struct {
 	vu       time.Time
 	journal  io.Writer
 	sansPage bool
+	echec    bool // le dernier appel a échoué
+	mesures  []mesure
 }
 
 func (c *Client) mettre(etat, detail string) {
@@ -82,12 +83,12 @@ func (c *Client) Appeler(n string) error {
 func (c *Client) appel(ctx context.Context, cfg Config, n numero, mdp string) {
 	err := c.derouler(ctx, cfg, n, mdp)
 	c.proxy.reseau.Store(nil)
-	fin := "Raccroché."
+	fin, echec := "Raccroché.", false
 	if err != nil && ctx.Err() == nil {
-		fin = strings.ToUpper(err.Error()[:1]) + err.Error()[1:] + "."
+		fin, echec = strings.ToUpper(err.Error()[:1])+err.Error()[1:]+".", true
 	}
 	c.mu.Lock()
-	c.ppp = nil
+	c.ppp, c.echec = nil, echec
 	c.stop()
 	c.mu.Unlock()
 	c.mettre("libre", fin)
@@ -166,7 +167,7 @@ func (c *Client) resume() map[string]any {
 	return s
 }
 
-func (c *Client) interfaceWeb(l net.Listener, jeton string, quitter func()) {
+func (c *Client) interfaceWeb(l net.Listener, jeton string, ouvrir, quitter func()) {
 	repondre := func(w http.ResponseWriter, v any, err error) {
 		w.Header().Set("Content-Type", "application/json")
 		if err != nil {
@@ -175,27 +176,29 @@ func (c *Client) interfaceWeb(l net.Listener, jeton string, quitter func()) {
 		}
 		json.NewEncoder(w).Encode(v)
 	}
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, _ *http.Request) {
+	routes := map[string]http.HandlerFunc{}
+	route := func(methode, chemin string, f http.HandlerFunc) { routes[methode+" "+chemin] = f }
+	route("GET", "/", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'")
 		io.WriteString(w, page)
 	})
-	mux.HandleFunc("GET /etat", func(w http.ResponseWriter, _ *http.Request) { repondre(w, c.resume(), nil) })
-	mux.HandleFunc("GET /reglages", func(w http.ResponseWriter, _ *http.Request) {
+	route("GET", "/etat", func(w http.ResponseWriter, _ *http.Request) { repondre(w, c.resume(), nil) })
+	route("GET", "/reglages", func(w http.ResponseWriter, _ *http.Request) {
 		c.mu.Lock()
 		s := c.cfg
 		c.mu.Unlock()
 		// La page sait seulement si un mot de passe existe
-		repondre(w, map[string]any{"Serveur": s.Serveur, "Poste": s.Poste, "Vitesse": s.Vitesse, "Son": s.Son,
+		repondre(w, map[string]any{"Serveur": s.Serveur, "Poste": s.Poste, "Vitesse": s.Vitesse, "Son": s.Son, "SonPossible": sonPossible, "Version": version,
 			"PosteMdp": s.PosteMdp != "", "InternetMdp": s.InternetMdp != "", "LocalMdp": s.LocalMdp != ""}, nil)
 	})
-	mux.HandleFunc("POST /reglages", func(w http.ResponseWriter, q *http.Request) {
+	route("POST", "/reglages", func(w http.ResponseWriter, q *http.Request) {
 		c.mu.Lock()
 		defer c.mu.Unlock()
 		n := c.cfg
 		n.PosteMdp, n.InternetMdp, n.LocalMdp = "", "", ""
 		err := json.NewDecoder(http.MaxBytesReader(w, q.Body, 4096)).Decode(&n)
+		n.Son = n.Son && sonPossible
 		for _, x := range []struct{ neuf, vieux *string }{{&n.PosteMdp, &c.cfg.PosteMdp}, {&n.InternetMdp, &c.cfg.InternetMdp}, {&n.LocalMdp, &c.cfg.LocalMdp}} {
 			if *x.neuf == "" { // champ laissé vide : inchangé
 				*x.neuf = *x.vieux
@@ -209,14 +212,14 @@ func (c *Client) interfaceWeb(l net.Listener, jeton string, quitter func()) {
 		}
 		repondre(w, map[string]bool{"ok": true}, err)
 	})
-	mux.HandleFunc("POST /appeler/{n}", func(w http.ResponseWriter, q *http.Request) {
-		repondre(w, map[string]bool{"ok": true}, c.Appeler(q.PathValue("n")))
+	route("POST", "/appeler/", func(w http.ResponseWriter, q *http.Request) {
+		repondre(w, map[string]bool{"ok": true}, c.Appeler(strings.TrimPrefix(q.URL.Path, "/appeler/")))
 	})
-	mux.HandleFunc("POST /raccrocher", func(w http.ResponseWriter, _ *http.Request) {
+	route("POST", "/raccrocher", func(w http.ResponseWriter, _ *http.Request) {
 		go c.Raccrocher()
 		repondre(w, map[string]bool{"ok": true}, nil)
 	})
-	mux.HandleFunc("POST /page", func(w http.ResponseWriter, _ *http.Request) {
+	route("POST", "/page", func(w http.ResponseWriter, _ *http.Request) {
 		c.mu.Lock()
 		p, ok := c.num.Page, c.etat == "connecte"
 		c.mu.Unlock()
@@ -226,7 +229,11 @@ func (c *Client) interfaceWeb(l net.Listener, jeton string, quitter func()) {
 		}
 		repondre(w, map[string]bool{"ok": true}, err)
 	})
-	mux.HandleFunc("POST /quitter", func(w http.ResponseWriter, _ *http.Request) {
+	route("POST", "/fenetre", func(w http.ResponseWriter, _ *http.Request) {
+		repondre(w, map[string]bool{"ok": true}, nil)
+		go ouvrir()
+	})
+	route("POST", "/quitter", func(w http.ResponseWriter, _ *http.Request) {
 		repondre(w, map[string]bool{"ok": true}, nil)
 		quitter()
 	})
@@ -241,7 +248,15 @@ func (c *Client) interfaceWeb(l net.Listener, jeton string, quitter func()) {
 			http.Error(w, "Accès refusé", http.StatusForbidden)
 			return
 		}
-		mux.ServeHTTP(w, q)
+		chemin := q.URL.Path
+		if strings.HasPrefix(chemin, "/appeler/") {
+			chemin = "/appeler/"
+		}
+		if f := routes[q.Method+" "+chemin]; f != nil {
+			f(w, q)
+		} else {
+			http.NotFound(w, q)
+		}
 	}))
 }
 
@@ -259,6 +274,7 @@ func main() {
 		}
 	}
 	c := &Client{cfg: lireConfig(), etat: "libre", detail: "Prêt.", journal: journal, sansPage: *appel != "", vu: time.Now()}
+	fmt.Fprintln(journal, "fets-modem version", version)
 	l, err := net.Listen("tcp4", fmt.Sprintf("127.0.0.1:%d", *port))
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "Proxy :", err)
@@ -282,6 +298,12 @@ func main() {
 		}
 		return
 	}
+	instance := filepath.Join(dossier(), "instance.json")
+	if *sansFenetre {
+		instance = ""
+	} else if dejaLance(instance) {
+		return
+	}
 	page, err := net.Listen("tcp4", "127.0.0.1:0")
 	if err != nil {
 		os.Exit(1)
@@ -289,40 +311,88 @@ func main() {
 	b := make([]byte, 16)
 	rand.Read(b)
 	jeton, arret := hex.EncodeToString(b), make(chan struct{})
+	adresse := "http://" + page.Addr().String() + "/?jeton=" + jeton
 	var une sync.Once
 	quitter := func() { une.Do(func() { close(arret) }) }
-	go c.interfaceWeb(page, jeton, quitter)
-	adresse := "http://" + page.Addr().String() + "/?jeton=" + jeton
-	var fenetre *exec.Cmd
+	ouvrir := func() {
+		ouvrirFenetre(adresse)
+	}
+	go c.interfaceWeb(page, jeton, ouvrir, quitter)
+	go func() { <-fin; quitter() }()
 	if *sansFenetre {
 		fmt.Println(adresse)
+		<-arret
 	} else {
-		fenetre = ouvrirFenetre(adresse)
+		if b, err := json.Marshal(adresse); err == nil {
+			os.WriteFile(instance, b, 0o600)
+			defer os.Remove(instance)
+		}
+		c.mu.Lock()
+		pret := c.cfg.verifier() == nil && c.cfg.InternetMdp != ""
+		c.mu.Unlock()
+		if !pret {
+			ouvrir()
+		}
+		if !boucleIcone(c, func(a string) { c.action(a, ouvrir, quitter) }, arret) {
+			c.sansIcone(adresse, pret, quitter, arret)
+		}
 	}
-	debut := time.Now()
-	if fenetre != nil {
-		go func() {
-			fenetre.Wait()
-			if time.Since(debut) > 5*time.Second {
-				quitter()
-			}
-		}()
+	c.Raccrocher()
+	navigation.fermer()
+	reglages.fermer()
+}
+
+// Une seule icône à la fois : un second lancement montre les réglages du premier.
+func dejaLance(instance string) bool {
+	var adresse string
+	b, err := os.ReadFile(instance)
+	if err != nil || json.Unmarshal(b, &adresse) != nil {
+		return false
 	}
-	// Sans fenêtre dédiée, la page qui ne demande plus l'état est considérée comme fermée
-	go func() {
-		for range time.Tick(20 * time.Second) {
+	base, jeton, ok := strings.Cut(adresse, "/?jeton=")
+	if !ok || !strings.HasPrefix(base, "http://127.0.0.1:") {
+		return false
+	}
+	q, err := http.NewRequest("POST", base+"/fenetre", nil)
+	if err != nil {
+		return false
+	}
+	q.Header.Set("X-Jeton", jeton)
+	r, err := (&http.Client{Timeout: 3 * time.Second, Transport: &http.Transport{}}).Do(q)
+	if err != nil {
+		return false
+	}
+	r.Body.Close()
+	return r.StatusCode == http.StatusOK
+}
+
+// Bureau sans zone de notification : la page sert de fenêtre, et sa fermeture quitte le programme.
+func (c *Client) sansIcone(adresse string, ouvrir bool, quitter func(), arret <-chan struct{}) {
+	c.mu.Lock()
+	c.vu = time.Now()
+	c.mu.Unlock()
+	if ouvrir {
+		if f := ouvrirFenetre(adresse); f != nil {
+			debut := time.Now()
+			go func() {
+				<-f
+				if time.Since(debut) > 5*time.Second {
+					quitter()
+				}
+			}()
+		}
+	}
+	for {
+		select {
+		case <-arret:
+			return
+		case <-time.After(20 * time.Second):
 			c.mu.Lock()
 			vieux := time.Since(c.vu) > 4*time.Minute
 			c.mu.Unlock()
 			if vieux {
-				quitter()
+				return
 			}
 		}
-	}()
-	select {
-	case <-fin:
-	case <-arret:
 	}
-	c.Raccrocher()
-	fermerNavigation()
 }

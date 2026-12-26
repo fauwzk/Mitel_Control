@@ -84,35 +84,39 @@ func lancer(prog string, args ...string) (*exec.Cmd, error) {
 }
 
 // Le premier processus lancé est le navigateur ; les suivants lui passent la page et se terminent.
-var navigation struct {
+type navigateur struct {
 	sync.Mutex
 	proc *exec.Cmd
 	fini chan struct{}
 }
 
-func suivre(c *exec.Cmd) {
-	navigation.Lock()
-	defer navigation.Unlock()
-	if navigation.proc != nil {
+var navigation, reglages navigateur
+
+// suivre renvoie un canal fermé à la fin du navigateur.
+func (n *navigateur) suivre(c *exec.Cmd) <-chan struct{} {
+	n.Lock()
+	defer n.Unlock()
+	if n.proc != nil {
 		go c.Wait()
-		return
+		return n.fini
 	}
 	fini := make(chan struct{})
-	navigation.proc, navigation.fini = c, fini
+	n.proc, n.fini = c, fini
 	go func() {
 		c.Wait()
-		navigation.Lock()
-		navigation.proc = nil
-		navigation.Unlock()
+		n.Lock()
+		n.proc = nil
+		n.Unlock()
 		close(fini)
 	}()
+	return fini
 }
 
-// Resté ouvert, il garderait l'ancien port du proxy au prochain lancement.
-func fermerNavigation() {
-	navigation.Lock()
-	c, fini := navigation.proc, navigation.fini
-	navigation.Unlock()
+// Resté ouvert, il garderait l'ancien port au prochain lancement.
+func (n *navigateur) fermer() {
+	n.Lock()
+	c, fini := n.proc, n.fini
+	n.Unlock()
 	if c != nil {
 		arreter(c)
 		select {
@@ -130,7 +134,7 @@ func ouvrirNavigation(port int, page string) error {
 			"--disable-background-networking", "--disable-component-update", "--disable-sync", "--disable-extensions",
 			"--disable-features=HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,OptimizationHints,MediaRouter", "--new-window", page)
 		if err == nil {
-			suivre(c)
+			navigation.suivre(c)
 		}
 		return err
 	}
@@ -151,20 +155,20 @@ user_pref("network.proxy.failover_direct", false);
 		}
 		c, err := lancer(n, "-profile", d, page)
 		if err == nil {
-			suivre(c)
+			navigation.suivre(c)
 		}
 		return err
 	}
 	return errors.New("aucun navigateur compatible (Chrome, Edge, Chromium, Brave ou Firefox)")
 }
 
-// Ouvre la page de commande dans une fenêtre à part, dont la fermeture est signalée par le processus.
+// Ouvre la page de réglages dans une fenêtre à part, dont la fermeture est signalée par le canal.
 // Sans navigateur connu, celui du système.
-func ouvrirFenetre(url string) *exec.Cmd {
+func ouvrirFenetre(url string) <-chan struct{} {
 	if n := chromium(); n != "" {
 		if c, err := lancer(n, "--app="+url, "--user-data-dir="+filepath.Join(dossier(), "fenetre"), "--window-size=460,760",
 			"--no-proxy-server", "--no-first-run", "--no-default-browser-check", "--disable-extensions", "--disable-sync", "--disable-background-networking"); err == nil {
-			return c
+			return reglages.suivre(c)
 		}
 	}
 	if n := firefox(); n != "" {
@@ -172,8 +176,8 @@ func ouvrirFenetre(url string) *exec.Cmd {
 		os.MkdirAll(d, 0o700)
 		os.WriteFile(filepath.Join(d, "user.js"), []byte(prefsFirefox+`user_pref("network.proxy.type", 0);
 `), 0o600)
-		if c, err := lancer(n, "-no-remote", "-profile", d, "-width", "480", "-height", "860", url); err == nil {
-			return c
+		if c, err := lancer(n, "-profile", d, "-width", "480", "-height", "860", url); err == nil {
+			return reglages.suivre(c)
 		}
 	}
 	var c *exec.Cmd

@@ -41,7 +41,7 @@ func nouveauReseau(p *PPP) (*Reseau, error) {
 	if err := pile.CreateNIC(1, lien); err != nil {
 		return nil, errors.New(err.String())
 	}
-	a := tcpip.ProtocolAddress{Protocol: ipv4.ProtocolNumber, AddressWithPrefix: netip.PrefixFrom(p.IP, 32)}
+	a := tcpip.ProtocolAddress{Protocol: ipv4.ProtocolNumber, AddressWithPrefix: prefixe(p.IP)}
 	if err := pile.AddProtocolAddress(1, a, stack.AddressProperties{}); err != nil {
 		return nil, errors.New(err.String())
 	}
@@ -88,7 +88,7 @@ func (r *Reseau) Fermer() {
 }
 
 func adresse(a netip.AddrPort) tcpip.FullAddress {
-	return tcpip.FullAddress{NIC: 1, Addr: a.Addr(), Port: a.Port()}
+	return tcpip.FullAddress{NIC: 1, Addr: adresseIP(a.Addr()), Port: a.Port()}
 }
 
 func (r *Reseau) resoudre(ctx context.Context, nom string) (netip.Addr, error) {

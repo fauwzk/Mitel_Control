@@ -9,15 +9,23 @@ DÉMARRER
      Programme non signé : « Informations complémentaires », puis « Exécuter
      quand même ». Si le pare-feu pose une question, autoriser le réseau privé.
   Linux x86_64 : ./fets-modem
-  macOS 11 et plus : dans le Terminal, une seule fois, dans ce dossier :
+  macOS 13 et plus : dans le Terminal, une seule fois, dans ce dossier :
         xattr -dr com.apple.quarantine .
-     puis ouvrir « Modem Fets.command ». Version pas encore essayée sur un Mac.
+     puis ouvrir « Modem Fets ». Paquet pas encore essayé sur ces Mac.
+  macOS 10.13 à 12 (Mac Intel) : même méthode, avec le paquet
+     fets-modem-high-sierra. Il repose sur Go 1.20, qui ne reçoit plus de
+     corrections de sécurité : le garder pour les vieux Mac.
+
+  Une icône de téléphone apparaît près de l'horloge (en haut sur Mac). Son menu
+  sert à appeler, raccrocher, choisir la vitesse, régler et quitter. Windows la
+  range parfois derrière la flèche « ^ ». Sous Linux, un bureau sans zone de
+  notification ouvre une fenêtre à la place.
 
   Laisser tous les fichiers du dossier ensemble.
   Navigateur nécessaire : Chrome, Edge, Chromium, Brave ou Firefox.
 
 PREMIER LANCEMENT
-  Remplir les trois mots de passe dans « Réglages ». Ils sont gardés dans le
+  La page « Réglages » s'ouvre : remplir les trois mots de passe. Ils sont gardés dans le
   dossier personnel, lisibles par votre seul compte mais non chiffrés :
      Windows  %APPDATA%\fets-modem
      Linux    ~/.config/fets-modem

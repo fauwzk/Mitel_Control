@@ -419,14 +419,18 @@ flowchart LR
 | --- | --- | --- |
 | Windows 10 et 11 | `fets-modem-windows.zip` | Appels réels |
 | Linux x86_64 | `fets-modem-linux.tar.gz` | Appels réels, Debian 13 |
-| macOS 11 et plus | `fets-modem-macos.tar.gz` | Construit, jamais lancé |
+| macOS 13 et plus | `fets-modem-macos.tar.gz` | Construit, jamais lancé |
+| macOS 10.13 à 12, Intel | `fets-modem-high-sierra.tar.gz` | Appels réels, macOS 10.13.6 |
 
 - **Réseau :** PPP (CHAP-MD5) et TCP/IP (gVisor) tournent dans le programme. Les routes et le DNS de l’ordinateur ne changent pas.
 - **Poste 1005 :** `alaw`, sans enregistrement SIP. Plusieurs ordinateurs peuvent appeler en même temps, chacun un numéro différent.
-- **Navigateur :** Chrome, Edge, Chromium, Brave ou Firefox, avec un profil à part. Il se ferme avec le client.
+- **Icône :** près de l’horloge, avec le débit, l’appel, le raccrochage, la vitesse et les réglages. Elle utilise `osascript` sur Mac et `fyne.io/systray` ailleurs. Sans zone de notification sous Linux, une fenêtre la remplace.
+- **Son du modem :** Windows et Linux seulement, `dmodemd` pour Mac est construit sans sortie audio.
+- **Navigateur :** Chrome, Edge, Chromium, Brave ou Firefox, avec un profil à part. Il se ferme avec le client. La page de réglages ne s’ouvre qu’à la demande.
 - **Réglages :** `%APPDATA%\fets-modem`, `~/.config/fets-modem` ou `~/Library/Application Support/fets-modem`. Mots de passe non chiffrés, lisibles par le seul compte. `journal.txt` y décrit le dernier lancement.
 - **Sans fenêtre :** `fets-modem -appel 1002 -proxy 8099`.
 - **Construction :** `modem/client/construire.sh` (Go 1.27) crée les paquets dans `modem/client/paquets`, hors du dépôt.
+- **High Sierra :** Go 1.20 et gVisor de 2023 (`ancien.mod`), sans corrections de sécurité récentes. `dmodemd` y est compilé par GitHub Actions (`dmodemd-high-sierra.yml`).
 
 ## 9. Musique et radios
 

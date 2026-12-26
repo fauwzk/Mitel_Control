@@ -3,7 +3,7 @@
 <style>
 :root{color-scheme:light dark;--fond:light-dark(#f3f5f7,#15181c);--carte:light-dark(#fff,#20252b);--trait:light-dark(#d5dae0,#3a424c);--texte:light-dark(#1b2026,#eef1f4);--doux:light-dark(#59636e,#a3adb8);--bleu:light-dark(#0b62c4,#6cb0ff);--rouge:light-dark(#b3261e,#ff8a80);--vert:light-dark(#1a7f43,#5fd38d)}
 *{box-sizing:border-box}body{margin:0;padding:18px;background:var(--fond);color:var(--texte);font:15px/1.45 system-ui,sans-serif}
-main{max-width:440px;margin:auto;display:grid;gap:14px}h1{font-size:19px;margin:0}
+main{max-width:440px;margin:auto;display:grid;gap:14px}h1{font-size:19px;margin:0}h1 small{font-weight:400;font-size:13px;color:var(--doux)}
 .carte{background:var(--carte);border:1px solid var(--trait);border-radius:10px;padding:14px}
 #etat{display:flex;align-items:center;gap:10px;font-weight:600;overflow-wrap:anywhere}
 #etat i{flex:none;width:12px;height:12px;border-radius:50%;background:var(--doux)}
@@ -19,7 +19,7 @@ summary{cursor:pointer;font-weight:600}#erreur{color:var(--rouge);margin:0}#erre
 [hidden]{display:none!important}
 </style>
 <main>
-<h1>Modem Fets</h1>
+<h1>Modem Fets <small id="version"></small></h1>
 <section class="carte" id="cadre"><div id="etat" role="status"><i></i><span id="detail">…</span></div>
 <dl id="mesures" hidden><dt>Vitesse</dt><dd id="vitesse"></dd><dt>Durée</dt><dd id="duree"></dd><dt>Réception</dt><dd id="recu"></dd><dt>Envoi</dt><dd id="emis"></dd></dl></section>
 <p id="erreur" role="alert"></p>
@@ -62,6 +62,7 @@ document.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>agir("/appeler/"+
 $("#fin").onclick=()=>agir("/raccrocher").catch(()=>{});$("#page").onclick=()=>agir("/page").catch(()=>{});
 async function charger(){
   const r=await api("/reglages",null,"GET");
+  $("#version").textContent="version "+r.Version;$(".coche").hidden=!r.SonPossible;
   for(const c of f.elements)if(c.name){if(c.type=="checkbox")c.checked=r[c.name];else if(c.type=="password"){c.value="";c.placeholder=r[c.name]?"Enregistré":"À remplir"}else c.value=r[c.name]}}
 f.onsubmit=ev=>{ev.preventDefault();const v={};for(const c of f.elements)if(c.name)v[c.name]=c.type=="checkbox"?c.checked:c.value.trim();
   agir("/reglages",v).then(()=>{$("#reglages").open=false;charger()},()=>{})};

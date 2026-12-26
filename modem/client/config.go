@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 )
 
 type Config struct {
@@ -14,6 +15,12 @@ type Config struct {
 	Vitesse                  string
 	Son                      bool
 }
+
+// Visible dans les réglages, le journal et le nom du dossier livré.
+const version = "4"
+
+// Sur Mac, dmodemd est construit sans sortie audio et refuse --speaker.
+const sonPossible = runtime.GOOS != "darwin"
 
 // Réglages et profils de navigateur. FETS_MODEM_DOSSIER sert aux essais.
 func dossier() string {
@@ -34,6 +41,7 @@ func lireConfig() Config {
 	if b, err := os.ReadFile(filepath.Join(dossier(), "reglages.json")); err == nil {
 		json.Unmarshal(b, &c)
 	}
+	c.Son = c.Son && sonPossible
 	return c
 }
 

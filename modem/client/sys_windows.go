@@ -16,21 +16,27 @@ func cacher(c *exec.Cmd) {
 }
 
 // Le groupe se ferme avec le client, même s'il plante, et emporte dmodemd.
-var groupe = sync.OnceValue(func() windows.Handle {
+var (
+	groupe   windows.Handle
+	unGroupe sync.Once
+)
+
+func creerGroupe() {
 	g, err := windows.CreateJobObject(nil, nil)
 	if err != nil {
-		return 0
+		return
 	}
 	i := windows.JOBOBJECT_EXTENDED_LIMIT_INFORMATION{}
 	i.BasicLimitInformation.LimitFlags = windows.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
 	windows.SetInformationJobObject(g, windows.JobObjectExtendedLimitInformation, uintptr(unsafe.Pointer(&i)), uint32(unsafe.Sizeof(i)))
-	return g
-})
+	groupe = g
+}
 
 func lier(c *exec.Cmd) {
 	h, err := windows.OpenProcess(windows.PROCESS_SET_QUOTA|windows.PROCESS_TERMINATE, false, uint32(c.Process.Pid))
 	if err == nil {
-		windows.AssignProcessToJobObject(groupe(), h)
+		unGroupe.Do(creerGroupe)
+		windows.AssignProcessToJobObject(groupe, h)
 		windows.CloseHandle(h)
 	}
 }

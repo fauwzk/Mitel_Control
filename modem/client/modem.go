@@ -90,7 +90,7 @@ func demarrerModem(ctx context.Context, c Config, journal io.Writer) (*Modem, er
 	}
 	// Pays USA : en FRANCE, le modem refuse de rappeler aussitôt un numéro qui vient d'échouer
 	args := []string{"-n", "-d1", "-c", "USA", "--nvram=none"}
-	if c.Son {
+	if sonPossible && c.Son {
 		args = append(args, "--speaker=default")
 	}
 	port := 0
@@ -243,7 +243,7 @@ func (m *Modem) Composer(ctx context.Context, n, vitesse string, son bool) (stri
 		hp = "M1L2"
 	}
 	var err error
-	for range 3 {
+	for i := 0; i < 3; i++ {
 		if _, err = m.commande(ctx, "ATZ", 4*time.Second, "OK"); err == nil || ctx.Err() != nil {
 			break
 		}

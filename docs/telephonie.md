@@ -208,6 +208,7 @@ Les ports 8069 et 8071 n’acceptent que le FreePBX. Les agents Zabbix (10050) �
 | 91 | Prise FXS 2 | Non |
 | 1001 à 1003 | Serveur modem | Non |
 | 1004 | Modem virtuel du PC d’essai | Non |
+| 1005 | Clients modem Windows, Linux et macOS | Non |
 
 - **Groupe 10 :** `ringall`, 20 secondes, postes 11, 13, 14, 15, 16 et 17. Sans réponse : boîte 19 pour un appel de la ligne fixe, boîte 13 sinon.
 - **Poste 19 :** ouvre la boîte sans code depuis la maison.
@@ -401,6 +402,31 @@ Debian 13 avec Xfce et un modem virtuel, poste 1004. Le script `modem/pc/ouvrir-
 | 300 | V.21 | `21,0,300,300` |
 
 La vitesse est dans `~/.config/modem-vitesse`, lue à chaque appel. Le widget de la barre montre le numéro, la vitesse obtenue et le trafic.
+
+### Clients Windows, Linux et macOS
+
+`modem/client` appelle 1001, 1002 ou 1003 depuis un ordinateur du réseau, sans vrai modem, sans pilote et sans droits administrateur.
+
+```mermaid
+flowchart LR
+    A[Navigateur séparé] -->|proxy HTTP local| B[fets-modem<br>PPP et TCP/IP]
+    B -->|commandes AT| C[dmodemd]
+    C -->|SIP, poste 1005| D[FreePBX]
+    D --> E[fets-modem<br>1001 à 1003]
+```
+
+| Système | Paquet | Essai |
+| --- | --- | --- |
+| Windows 10 et 11 | `fets-modem-windows.zip` | Appels réels |
+| Linux x86_64 | `fets-modem-linux.tar.gz` | Appels réels, Debian 13 |
+| macOS 11 et plus | `fets-modem-macos.tar.gz` | Construit, jamais lancé |
+
+- **Réseau :** PPP (CHAP-MD5) et TCP/IP (gVisor) tournent dans le programme. Les routes et le DNS de l’ordinateur ne changent pas.
+- **Poste 1005 :** `alaw`, sans enregistrement SIP. Plusieurs ordinateurs peuvent appeler en même temps, chacun un numéro différent.
+- **Navigateur :** Chrome, Edge, Chromium, Brave ou Firefox, avec un profil à part. Il se ferme avec le client.
+- **Réglages :** `%APPDATA%\fets-modem`, `~/.config/fets-modem` ou `~/Library/Application Support/fets-modem`. Mots de passe non chiffrés, lisibles par le seul compte. `journal.txt` y décrit le dernier lancement.
+- **Sans fenêtre :** `fets-modem -appel 1002 -proxy 8099`.
+- **Construction :** `modem/client/construire.sh` (Go 1.27) crée les paquets dans `modem/client/paquets`, hors du dépôt.
 
 ## 9. Musique et radios
 

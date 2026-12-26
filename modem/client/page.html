@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="fr"><meta charset="utf-8"><title>Modem Fets</title><meta name="viewport" content="width=device-width">
+<style>
+:root{color-scheme:light dark;--fond:light-dark(#f3f5f7,#15181c);--carte:light-dark(#fff,#20252b);--trait:light-dark(#d5dae0,#3a424c);--texte:light-dark(#1b2026,#eef1f4);--doux:light-dark(#59636e,#a3adb8);--bleu:light-dark(#0b62c4,#6cb0ff);--rouge:light-dark(#b3261e,#ff8a80);--vert:light-dark(#1a7f43,#5fd38d)}
+*{box-sizing:border-box}body{margin:0;padding:18px;background:var(--fond);color:var(--texte);font:15px/1.45 system-ui,sans-serif}
+main{max-width:440px;margin:auto;display:grid;gap:14px}h1{font-size:19px;margin:0}
+.carte{background:var(--carte);border:1px solid var(--trait);border-radius:10px;padding:14px}
+#etat{display:flex;align-items:center;gap:10px;font-weight:600;overflow-wrap:anywhere}
+#etat i{flex:none;width:12px;height:12px;border-radius:50%;background:var(--doux)}
+.connecte #etat i{background:var(--vert)}.appel #etat i,.raccroche #etat i{background:var(--bleu);animation:b 1s infinite alternate}@keyframes b{to{opacity:.25}}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:12px 0 0}dt{color:var(--doux)}dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;background:var(--carte);border:1px solid var(--trait);border-radius:8px;padding:11px 14px;text-align:left}
+button:hover:enabled{border-color:var(--bleu)}button:disabled{opacity:.45;cursor:default}:focus-visible{outline:2px solid var(--bleu);outline-offset:2px}
+#numeros{display:grid;gap:8px}#numeros b{display:inline-block;width:52px;color:var(--bleu)}
+.ligne{display:flex;gap:8px;flex-wrap:wrap}.ligne button{flex:1;text-align:center;white-space:nowrap}#fin{color:var(--rouge);font-weight:600}
+label{display:grid;gap:4px;margin-top:10px;color:var(--doux)}label.coche{display:flex;gap:8px;align-items:center}
+input:not([type=checkbox]),select{width:100%;color:var(--texte);background:var(--fond);border:1px solid var(--trait);border-radius:6px;padding:8px}
+summary{cursor:pointer;font-weight:600}#erreur{color:var(--rouge);margin:0}#erreur:empty{display:none}form button{margin-top:14px;width:100%;text-align:center}
+[hidden]{display:none!important}
+</style>
+<main>
+<h1>Modem Fets</h1>
+<section class="carte" id="cadre"><div id="etat" role="status"><i></i><span id="detail">…</span></div>
+<dl id="mesures" hidden><dt>Vitesse</dt><dd id="vitesse"></dd><dt>Durée</dt><dd id="duree"></dd><dt>Réception</dt><dd id="recu"></dd><dt>Envoi</dt><dd id="emis"></dd></dl></section>
+<p id="erreur" role="alert"></p>
+<div id="numeros">
+<button data-n="1001"><b>1001</b> Internet</button>
+<button data-n="1002"><b>1002</b> Web d’autrefois</button>
+<button data-n="1003"><b>1003</b> Internet et maison</button></div>
+<div class="ligne"><button id="page">Ouvrir le navigateur</button><button id="fin">Raccrocher</button></div>
+<details class="carte" id="reglages"><summary>Réglages</summary><form>
+<label>Vitesse maximale<select name="Vitesse"><option value="56000">56 000 bit/s, V.90<option value="33600">33 600 bit/s, V.34<option value="28800">28 800 bit/s, V.34<option value="14400">14 400 bit/s, V.32bis<option value="9600">9 600 bit/s, V.32bis<option value="2400">2 400 bit/s, V.22bis<option value="1200">1 200 bit/s, V.22<option value="300">300 bit/s, V.21</select></label>
+<label class="coche"><input type="checkbox" name="Son"> Entendre le modem pendant l’appel</label>
+<label>Adresse du FreePBX<input name="Serveur" required></label>
+<label>Poste<input name="Poste" required inputmode="numeric"></label>
+<label>Mot de passe du poste<input name="PosteMdp" type="password" autocomplete="off"></label>
+<label>Mot de passe « internet » (1001 et 1002)<input name="InternetMdp" type="password" autocomplete="off"></label>
+<label>Mot de passe « local » (1003)<input name="LocalMdp" type="password" autocomplete="off"></label>
+<button>Enregistrer</button></form></details>
+</main>
+<script>
+const $=s=>document.querySelector(s),jeton=new URLSearchParams(location.search).get("jeton"),f=$("form");
+async function api(chemin,corps,methode="POST"){
+  const r=await fetch(chemin,{method:methode,headers:{"X-Jeton":jeton},body:corps&&JSON.stringify(corps)}),v=await r.json();
+  if(!r.ok)throw Error(v.erreur);return v}
+const agir=(...a)=>{$("#erreur").textContent="";return api(...a).then(v=>{etat();return v},e=>{$("#erreur").textContent=e.message;throw e})};
+const octets=n=>n<1024?n+" o":n<1048576?(n/1024).toFixed(1).replace(".",",")+" Ko":(n/1048576).toFixed(2).replace(".",",")+" Mo";
+let avant=null,ouvert=false;
+async function etat(){
+  let e;try{e=await api("/etat",null,"GET")}catch{$("#detail").textContent="Le programme est arrêté.";$("#cadre").className="carte";document.querySelectorAll("button").forEach(b=>b.disabled=true);return}
+  $("#cadre").className="carte "+e.etat;$("#detail").textContent=e.detail;
+  document.querySelectorAll("[data-n]").forEach(b=>b.disabled=e.etat!="libre");
+  $("#page").disabled=e.etat!="connecte";$("#fin").disabled=e.etat=="libre"||e.etat=="raccroche";
+  $("#mesures").hidden=e.etat!="connecte";
+  if(!e.pret&&!ouvert){ouvert=true;$("#reglages").open=true}
+  if(e.etat=="connecte"){
+    const t=performance.now(),d=k=>avant?Math.max(0,Math.round((e[k]-avant[k])*8000/(t-avant.t))).toLocaleString("fr-FR")+" bit/s":"…";
+    $("#vitesse").textContent=e.connect;$("#duree").textContent=[e.duree/3600,e.duree/60%60,e.duree%60].map(x=>String(Math.floor(x)).padStart(2,"0")).join(":");
+    $("#recu").textContent=octets(e.recu)+", "+d("recu");$("#emis").textContent=octets(e.emis)+", "+d("emis");avant={...e,t}
+  }else avant=null}
+document.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>agir("/appeler/"+b.dataset.n).catch(()=>{}));
+$("#fin").onclick=()=>agir("/raccrocher").catch(()=>{});$("#page").onclick=()=>agir("/page").catch(()=>{});
+async function charger(){
+  const r=await api("/reglages",null,"GET");
+  for(const c of f.elements)if(c.name){if(c.type=="checkbox")c.checked=r[c.name];else if(c.type=="password"){c.value="";c.placeholder=r[c.name]?"Enregistré":"À remplir"}else c.value=r[c.name]}}
+f.onsubmit=ev=>{ev.preventDefault();const v={};for(const c of f.elements)if(c.name)v[c.name]=c.type=="checkbox"?c.checked:c.value.trim();
+  agir("/reglages",v).then(()=>{$("#reglages").open=false;charger()},()=>{})};
+charger();etat();setInterval(etat,2000);
+</script></html>

@@ -1,0 +1,34 @@
+MODEM FETS
+
+Appelle le serveur modem (1001, 1002 ou 1003) depuis un ordinateur du réseau
+de la maison, sans vrai modem. Un navigateur séparé passe par le modem ;
+le reste de l'ordinateur garde sa connexion normale.
+
+DÉMARRER
+  Windows 10 et 11 : extraire tout le dossier, puis ouvrir fets-modem.exe.
+     Programme non signé : « Informations complémentaires », puis « Exécuter
+     quand même ». Si le pare-feu pose une question, autoriser le réseau privé.
+  Linux x86_64 : ./fets-modem
+  macOS 11 et plus : dans le Terminal, une seule fois, dans ce dossier :
+        xattr -dr com.apple.quarantine .
+     puis ouvrir « Modem Fets.command ». Version pas encore essayée sur un Mac.
+
+  Laisser tous les fichiers du dossier ensemble.
+  Navigateur nécessaire : Chrome, Edge, Chromium, Brave ou Firefox.
+
+PREMIER LANCEMENT
+  Remplir les trois mots de passe dans « Réglages ». Ils sont gardés dans le
+  dossier personnel, lisibles par votre seul compte mais non chiffrés :
+     Windows  %APPDATA%\fets-modem
+     Linux    ~/.config/fets-modem
+     macOS    ~/Library/Application Support/fets-modem
+  journal.txt, au même endroit, explique un appel qui échoue.
+
+SANS FENÊTRE
+  fets-modem -appel 1002 -proxy 8099
+  ouvre un proxy HTTP sur 127.0.0.1:8099. Ctrl+C raccroche.
+
+LICENCES
+  dmodemd vient du projet D-Modem (AGPL-3.0), non modifié :
+  https://github.com/D-Modem/D-Modem
+  Source de fets-modem : https://github.com/fauwzk/Mitel_Control, modem/client

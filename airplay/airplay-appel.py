@@ -2,10 +2,12 @@
 """Sur le FreePBX : fait sonner les téléphones quand un AirPlay commence. Rien en mode nuit,
 ni si un téléphone écoute déjà. Tient aussi à jour le voyant de la touche AirPlay
 (Custom:AIRPLAY : occupé sans musique, libre quand il y en a), et affiche le titre et
-l'artiste sur les téléphones qui écoutent, à la place du nom du correspondant."""
-import datetime, json, os, shutil, subprocess, tempfile, threading, time, urllib.request, zoneinfo
+l'artiste sur les téléphones qui écoutent, à la place du nom du correspondant. Le retard
+du son est réduit à chaque début."""
+import array, datetime, fcntl, json, os, shutil, subprocess, tempfile, termios, threading, time, urllib.request, zoneinfo
 
 URL = "http://10.19.13.254:8069/evenements"
+RESERVE = 8000                  # octets de son gardés d'avance (0,25 s en 16 kHz, 16 bits)
 APPEL = """Channel: Local/s@airplay-appel/n
 Codecs: slin16
 CallerID: "AirPlay" <*884>
@@ -53,6 +55,27 @@ def voyant(musique):
     ast("devstate change Custom:AIRPLAY " + ("NOT_INUSE" if musique else "INUSE"))
 
 
+def rattraper():
+    """Jette le son en trop qui attend entre ffmpeg et Asterisk : c'est autant de retard en moins."""
+    for pid in filter(str.isdigit, os.listdir("/proc")):
+        try:
+            with open(f"/proc/{pid}/cmdline", "rb") as f:
+                commande = f.read()
+            if b"ffmpeg" not in commande.split(b"\0")[0] or b":8069/musique" not in commande:
+                continue
+            fd = os.open(f"/proc/{pid}/fd/1", os.O_RDONLY | os.O_NONBLOCK)
+            try:
+                attente = array.array("i", [0])
+                fcntl.ioctl(fd, termios.FIONREAD, attente)
+                trop = (attente[0] - RESERVE) // 2 * 2      # échantillons de 2 octets
+                if trop > 0:
+                    print(f"retard du son réduit de {len(os.read(fd, trop)) / 32000:.1f} s", flush=True)
+            finally:
+                os.close(fd)
+        except OSError:
+            pass
+
+
 def afficher():
     """Toutes les 2 s pendant la musique : met le morceau à l'écran des téléphones qui ne l'ont pas encore."""
     faits = {}
@@ -93,6 +116,7 @@ while True:
             for ligne in r:
                 ligne = ligne.strip()
                 if ligne == b"debut":
+                    rattraper()
                     appeler()
                 elif ligne in (b"musique", b"silence"):
                     joue = ligne == b"musique"

@@ -453,7 +453,8 @@ flowchart LR
 - **Format :** mono, 16 kHz, 16 bits. Les Mitel le reçoivent sans compression (L16), le DECT et le Sangoma en G.722.
 - **Appel automatique :** le service `airplay-appel` fait sonner les postes 11 et 13 à 17 pendant 25 secondes.
 - **Pas d’appel :** en mode nuit, si un poste écoute déjà, ou après une pause de moins de 5 minutes.
-- **Titre à l’écran :** « Titre - Artiste ». Les Mitel ont besoin de `sip update callerid: 1`.
+- **Titre à l’écran :** « Titre - Artiste ». Les Mitel ont besoin de `sip update callerid: 1`. Constaté le 28 décembre 2026 : le 6920 reçoit le titre, mais ne l’affiche pas.
+- **Retard du son :** 1 s au maximum dans le relais, et réserve de `ffmpeg` ramenée à 0,25 s à chaque début. L’AirPlay ajoute environ 2 s.
 - **Durée :** une heure au maximum par station depuis le menu des radios.
 
 ## 10. Annuaire et photos

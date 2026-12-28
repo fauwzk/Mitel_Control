@@ -14,7 +14,7 @@ PORT = 8069
 PAS = 0.05                      # secondes par bloc
 BLOC = int(44100 * PAS) * 4
 RESERVE = BLOC * 10             # 0,5 s d'avance avant de jouer
-MAXI = BLOC * 60                # 3 s : au-delà, on saute le retard
+MAXI = BLOC * 20                # 1 s : au-delà, on saute le retard
 PAUSE = 300                     # une reprise plus rapide n'est pas un nouveau « début »
 
 with wave.open("/app/attente.wav") as w:
@@ -62,6 +62,8 @@ def lire():
         if nouveau != etat:
             etat = nouveau
             diffuser(guetteurs, etat)
+            if titre and etat == b"musique\n":
+                diffuser(guetteurs, titre)      # reprise du même morceau : le titre n'est pas renvoyé
         if len(tampon) > MAXI:
             del tampon[:len(tampon) - RESERVE - (len(tampon) - RESERVE) % 4]
         if not joue and len(tampon) >= RESERVE:
